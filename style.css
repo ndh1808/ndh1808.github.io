@@ -61,7 +61,9 @@ section>*{max-width:1240px;margin-inline:auto}
 .about .lead{font-size:clamp(28px,3.5vw,48px);line-height:1.14;font-weight:700;letter-spacing:-.022em;text-wrap:pretty}
 .about .more{display:grid;gap:44px;margin-top:clamp(36px,5vw,72px)}
 .about .more>p{max-width:62ch;font-size:19px}
-.about img{width:100%;max-height:560px;object-fit:cover;margin-top:36px;grid-column:1/-1}
+.about .more:has(img){grid-template-columns:minmax(0,240px) minmax(0,1fr)}
+.about .more:has(img)>:not(img){grid-column:2}
+.about img{width:100%;max-width:240px;grid-column:1;grid-row:1/span 2;outline:2px solid var(--blue);box-shadow:10px 10px 0 var(--blue)}
 .about dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:34px 28px}
 .about dl div{padding:14px 18px}
 .about dt{font-size:15px}
@@ -229,12 +231,14 @@ mark{background:none;color:inherit;border-bottom:2px dashed currentColor}
 }
 @media(max-width:1180px) and (min-width:821px){.arcade{grid-template-columns:minmax(0,420px) minmax(0,1fr)}.rank{grid-column:1/-1}}
 @media(max-width:820px){
+  .about .more:has(img)>:not(img),.about .more:has(img)>img{grid-column:1;grid-row:auto}
+  .about img{order:-1}
   .arcade{grid-template-columns:minmax(0,1fr)}
   .arcade .screen{max-width:min(440px,calc(100% - 10px))}
   .arcade .side{display:contents}
   .play .tabs,.play .who{order:-1}
   .play .who{margin-top:0}
-  .deck,.about .more,.project,.journey li{grid-template-columns:minmax(0,1fr)}
+  .deck,.about .more,.about .more:has(img),.project,.journey li{grid-template-columns:minmax(0,1fr)}
   .project{min-height:0}
   .project:nth-of-type(odd) .art{order:0}
   .project .art{min-height:0;aspect-ratio:4/3}

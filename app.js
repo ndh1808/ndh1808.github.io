@@ -227,7 +227,7 @@ function render() {
   $('contact').innerHTML = `<div class="stage" data-kind="text" data-colors="#ffffff,#ff6a3d,#0a1c9e"></div><h2>${u.talk}</h2>
     ${mail ? (real ? `<a class="mail" href="mailto:${esc(mail)}">${esc(mail)}</a>` : `<p class="mail">${t(mail)}</p>`) : ''}
     <div class="acts">${real ? `<button type="button" id="copy">${u.copy}</button>` : ''}
-    ${url(k.cv) ? `<a href="${url(k.cv)}" download>${u.cv}</a>` : ''}
+    ${url(raw(k.cv)) ? `<a href="${url(raw(k.cv))}" download>${u.cv}</a>` : ''}
     ${(k.links || []).filter(l => url(l.url)).map(l => `<a href="${url(l.url)}" rel="me">${esc(l.name)}</a>`).join('')}</div>
     <div class="end"><span>© ${new Date().getFullYear()} ${esc(plain(C.name))}</span><a href="#top">${u.top}</a></div>`;
   if (real) $('copy').onclick = async e => {

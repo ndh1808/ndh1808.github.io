@@ -141,7 +141,7 @@ window.CONTENT = {
     // Mã nhận góp ý thẳng từ trang. Lấy tại https://web3forms.com (nhập email, mã được gửi về mail).
     // Mã này công khai được. Để trống thì phần góp ý chuyển sang soạn sẵn thư.
     formKey: "af98e230-db32-420a-8d41-95467eeb3c6a",
-    cv: "",               // ví dụ "files/cv.pdf"
+    cv: { vi: "CV-Nguyen-Duc-Huy-VI.pdf", en: "CV-Nguyen-Duc-Huy-EN.pdf" },
     links: [              // url để trống thì liên kết tự ẩn
       { name: "GitHub", url: "https://github.com/ndh1808" },
       { name: "Facebook", url: "https://www.facebook.com/share/1fEVVswRFC/" },
