@@ -319,14 +319,45 @@ const GAMES = { snake: { make: Snake, pad: [[L, '←'], [U, '↑'], [D, '↓'], 
 const SAY = {
   vi: { title: 'Giải trí một chút', intro: 'Nghỉ tay với ba trò chơi, vẽ bằng khối như phần còn lại của trang.', snake: 'Rắn săn mồi', blocks: 'Xếp hình', race: 'Đua xe',
     who: 'Tên người chơi', guest: 'Khách', table: 'Bảng thành tích', day: 'Ngày', none: 'Chưa có ai. Hãy là người đầu tiên!', local: 'Bảng lưu trên thiết bị này.',
+    shared: 'Bảng chung của mọi người xem trang. Tên và điểm sẽ hiện công khai.', loading: 'Đang tải bảng chung…', off: 'Chưa kết nối được bảng chung. Đây là bảng trên thiết bị này.',
+    send: 'Đưa lên bảng chung', need: 'Điền tên để đưa điểm lên bảng chung.', sending: 'Đang gửi điểm…', sent: 'Điểm của bạn đã lên bảng chung!', unsent: 'Chưa gửi được điểm. Hãy thử lại.', low: 'Chưa vượt được bảng chung. Thử lại nhé!',
     score: 'Điểm', best: 'Kỷ lục', start: 'Bắt đầu', pause: 'Tạm dừng', resume: 'Chơi tiếp', again: 'Chơi lại', over: 'Kết thúc', after: 'Tiếp theo', lines: 'Hàng', level: 'Cấp', paused: 'Đang tạm dừng',
     how: { snake: 'Dùng phím mũi tên hoặc WASD để đổi hướng. Ăn khối cam để dài ra, đừng chạm tường hay thân mình.', blocks: 'Dùng phím mũi tên hoặc WASD: trái, phải để dời, lên để xoay, xuống để rơi nhanh. Phím cách để thả hẳn.', race: 'Dùng phím mũi tên hoặc WASD: trái, phải để lái, lên để tăng tốc, xuống để phanh. Tránh các xe phía trước.' },
     keys: 'Phím P để tạm dừng.', pad: { [L]: 'Trái', [R]: 'Phải', [U]: 'Lên', [D]: 'Xuống', ' ': 'Thả' } },
   en: { title: 'Take a break', intro: 'Three small games, drawn in blocks like the rest of the site.', snake: 'Snake', blocks: 'Falling blocks', race: 'Racing',
     who: 'Player name', guest: 'Guest', table: 'High scores', day: 'Date', none: 'Nobody yet. Be the first!', local: 'Scores are kept on this device.',
+    shared: 'Shared by everyone who visits. Your name and score will be public.', loading: 'Loading shared scores…', off: 'Shared scores are unavailable. These are from this device.',
+    send: 'Add to shared scores', need: 'Enter a name to add your score to the shared table.', sending: 'Sending your score…', sent: 'Your score is on the shared table!', unsent: 'Your score was not sent. Try again.', low: 'Not enough for the shared table yet. Try again!',
     score: 'Score', best: 'Best', start: 'Start', pause: 'Pause', resume: 'Resume', again: 'Play again', over: 'Game over', after: 'Next', lines: 'Lines', level: 'Level', paused: 'Paused',
     how: { snake: 'Use the arrow keys or WASD to turn. Eat the orange block to grow, and avoid the walls and yourself.', blocks: 'Use the arrow keys or WASD: left and right move, up rotates, down drops faster. Space drops all the way.', race: 'Use the arrow keys or WASD: left and right steer, up speeds up, down brakes. Avoid the cars ahead.' },
     keys: 'Press P to pause.', pad: { [L]: 'Left', [R]: 'Right', [U]: 'Up', [D]: 'Down', ' ': 'Drop' } }
+};
+
+/* Bảng chung trên Firebase. Luật ở firebase-rules.json chỉ cho thêm điểm hợp lệ, không cho sửa hay xóa. */
+const TOP = 10;
+const Shared = {
+  base: (/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test((window.CONTENT || {}).scoresUrl || '') ? CONTENT.scoresUrl.replace(/\/$/, '') : ''),
+  rows: {}, state: {},
+  async ask(url, opt = {}) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
+    try { const r = await fetch(url, { ...opt, signal: stop.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(timer); }
+  },
+  async load(id) {
+    this.state[id] = this.rows[id] ? 'ok' : 'wait';
+    try {
+      const all = await this.ask(`${this.base}/scores/${id}.json?orderBy=%22s%22&limitToLast=50`), seen = new Set();
+      // mỗi tên một dòng, lấy điểm cao nhất
+      this.rows[id] = Object.values(all || {}).filter(r => r && r.s > 0).map(r => ({ n: String(r.n).slice(0, 20), s: +r.s, d: +r.d || 0 })).sort((a, b) => b.s - a.s || a.d - b.d)
+        .filter(r => { const k = r.n.toLowerCase(); return !seen.has(k) && seen.add(k); }).slice(0, TOP);
+      this.state[id] = 'ok';
+    } catch { this.state[id] = 'off'; }
+  },
+  worth(id, name, s) {   // chỉ gửi khi điểm thật sự làm đổi bảng
+    const a = this.rows[id]; if (!a) return true;
+    const mine = a.find(r => r.n.toLowerCase() === name.toLowerCase());
+    return mine ? s > mine.s : a.length < TOP || s > a[a.length - 1].s;
+  },
+  post(id, n, s) { return this.ask(`${this.base}/scores/${id}.json`, { method: 'POST', body: JSON.stringify({ n, s, d: { '.sv': 'timestamp' } }) }); }
 };
 
 const Play = {
@@ -334,14 +365,15 @@ const Play = {
   build() {
     this.cv = el('canvas', { tabIndex: 0 }); this.g = this.cv.getContext('2d');
     this.go = el('button', { type: 'button' }); this.redo = el('button', { type: 'button' });
-    this.tabs = Object.fromEntries(Object.keys(GAMES).map(id => { const b = el('button', { type: 'button' }); b.onclick = () => this.pick(id); return [id, b]; }));
+    this.tabs = Object.fromEntries(Object.keys(GAMES).map(id => { const b = el('button', { type: 'button' }); b.onclick = () => { this.near = true; this.pick(id); }; return [id, b]; }));
     this.h = el('h2'); this.intro = el('p', { className: 'hint' }); this.how = el('p', { className: 'how' }); this.sc = el('p', { className: 'score' }); this.pad = el('div', { className: 'pad' });
     this.said = el('p', { className: 'sr' }); this.said.setAttribute('role', 'status');
     this.who = el('input', { type: 'text', id: 'player', maxLength: 20, autocomplete: 'nickname', value: load('player') || '' }); this.whoText = el('label', { htmlFor: 'player' });
     this.who.oninput = () => { save('player', this.who.value.trim()); if (this.state === 'over' && this.mark && this.unnamed) { this.mark.n = this.who.value.trim(); this.store(); this.table(); } };
-    this.who.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.run(); } };
-    this.tbody = el('tbody'); this.th = ['', '', '', ''].map(() => el('th', { scope: 'col' })); this.cap = el('caption'); this.none = el('p'); this.local = el('p', { className: 'local' });
-    this.rank = el('div', { className: 'rank' }, el('table', {}, this.cap, el('thead', {}, el('tr', {}, ...this.th)), this.tbody), this.none, this.local);
+    this.who.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.owed ? this.submit() : this.run(); } };
+    this.tbody = el('tbody'); this.th = ['', '', '', ''].map(() => el('th', { scope: 'col' })); this.cap = el('caption'); this.none = el('p'); this.local = el('p', { className: 'local' }); this.news = el('p', { className: 'news' }); this.news.setAttribute('role', 'status');
+    this.sendBtn = el('button', { type: 'button', className: 'send', hidden: true }); this.sendBtn.onclick = () => this.submit();
+    this.rank = el('div', { className: 'rank' }, el('table', {}, this.cap, el('thead', {}, el('tr', {}, ...this.th)), this.tbody), this.none, this.news, this.sendBtn, this.local);
     this.box = el('div', { className: 'arcade' }, el('div', { className: 'screen' }, this.cv, this.pad),
       el('div', { className: 'side' }, el('div', { className: 'acts tabs' }, ...Object.values(this.tabs)), el('div', { className: 'who' }, this.whoText, this.who), this.sc, this.how, el('div', { className: 'acts' }, this.go, this.redo), this.said), this.rank);
     this.go.onclick = () => { this.state === 'run' ? this.pause() : this.run(); };
@@ -368,6 +400,8 @@ const Play = {
     if (window.IntersectionObserver) new IntersectionObserver(es => { if (!es[es.length - 1].isIntersecting) this.pause(); }, { threshold: .15 }).observe(this.cv);
     if (window.ResizeObserver) new ResizeObserver(() => this.draw()).observe(this.cv);
     this.fresh();
+    // chỉ tải bảng chung khi người xem tới gần khu trò chơi
+    if (Shared.base && window.IntersectionObserver) new IntersectionObserver((es, ob) => { if (es.some(e => e.isIntersecting)) { ob.disconnect(); this.near = true; this.refresh(); } }, { rootMargin: '600px' }).observe(this.box);
   },
   mount(sec, lang) {
     if (!this.box) this.build();
@@ -375,8 +409,8 @@ const Play = {
     this.h.textContent = u.title; this.intro.textContent = u.intro; for (const id in this.tabs) this.tabs[id].textContent = u[id];
     this.paint();
   },
-  fresh() { this.mark = null; this.game = new GAMES[this.id].make(); this.state = 'ready'; this.paint(); },
-  pick(id) { this.pause(); if (this.state === 'pause') this.keep(); this.id = id; this.rows = null; this.mark = null; this.fresh(); },
+  fresh() { this.mark = null; this.owed = null; this.word = ''; this.game = new GAMES[this.id].make(); this.state = 'ready'; this.paint(); },
+  pick(id) { this.pause(); if (this.state === 'pause') this.keep(); this.id = id; this.rows = null; this.mark = null; this.fresh(); this.refresh(); },
   run() {
     if (this.state === 'over') this.fresh();
     if (this.state === 'run') return;
@@ -384,12 +418,23 @@ const Play = {
     const tick = now => {
       if (this.state !== 'run') return;
       this.game.update(Math.min(.05, Math.max(0, (now - this.last) / 1000))); this.last = now;
-      if (this.game.over) { this.state = 'over'; this.keep(); this.paint(); return; }
+      if (this.game.over) { this.state = 'over'; this.keep(); if (Shared.base && this.game.score) { this.owed = { id: this.id, s: this.game.score }; this.submit(true); } this.paint(); return; }
       this.draw(); this.tally(); requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   },
   pause() { if (this.state === 'run') { this.state = 'pause'; this.paint(); } },
+  async refresh() { if (!Shared.base || !this.near) return; const id = this.id; const p = Shared.load(id); this.table(); await p; if (id === this.id) this.table(); },
+  async submit(auto) {
+    const o = this.owed, n = this.who.value.trim(); if (!o || o.busy) return;
+    if (!n) { this.word = 'need'; this.table(); if (!auto) this.who.focus(); return; }
+    o.busy = true; this.word = 'sending'; this.table();
+    const say = w => { if (this.owed === o) { this.word = w; if (w !== 'unsent') this.owed = null; } };
+    await Shared.load(o.id);
+    if (!Shared.worth(o.id, n, o.s)) say('low');
+    else try { await Shared.post(o.id, n, o.s); await Shared.load(o.id); this.star = { id: o.id, n: n.toLowerCase(), s: o.s }; say('sent'); } catch { say('unsent'); }
+    o.busy = false; this.table();
+  },
   // Bảng thành tích: 8 lượt cao điểm nhất của từng trò, lưu trên máy người chơi
   scores() {
     if (this.rows) return this.rows;
@@ -406,10 +451,11 @@ const Play = {
     a.push(r); a.sort((x, y) => y.s - x.s || x.d - y.d); a.length = Math.min(a.length, 8); this.mark = a.includes(r) ? r : null; this.unnamed = !r.n; this.store();   // lượt chưa có tên thì được điền tên sau
   },
   table() {
-    const u = SAY[this.lang], loc = this.lang === 'vi' ? 'vi-VN' : 'en-GB', a = this.scores();
+    const u = SAY[this.lang], loc = this.lang === 'vi' ? 'vi-VN' : 'en-GB', st = Shared.base && Shared.state[this.id], net = Shared.base && Shared.rows[this.id] && st !== 'off', a = net ? Shared.rows[this.id] : this.scores(), star = this.star;
     this.cap.textContent = `${u.table}: ${u[this.id]}`; ['#', u.who, u.score, u.day].forEach((t, i) => { this.th[i].textContent = t; });
-    this.tbody.replaceChildren(...a.map((r, i) => { const tr = el('tr', { className: r === this.mark ? 'new' : '' }, ...[i + 1, r.n || u.guest, r.s.toLocaleString(loc), r.d ? new Date(r.d).toLocaleDateString(loc, { day: '2-digit', month: '2-digit' }) : ''].map(t => el('td', { textContent: t }))); return tr; }));
-    this.none.textContent = u.none; this.none.hidden = a.length > 0; this.local.textContent = u.local;
+    this.tbody.replaceChildren(...a.map((r, i) => { const tr = el('tr', { className: (net ? star && star.id === this.id && star.s === r.s && star.n === r.n.toLowerCase() : r === this.mark) ? 'new' : '' }, ...[i + 1, r.n || u.guest, r.s.toLocaleString(loc), r.d ? new Date(r.d).toLocaleDateString(loc, { day: '2-digit', month: '2-digit' }) : ''].map(t => el('td', { textContent: t }))); return tr; }));
+    this.none.textContent = u.none; this.none.hidden = a.length > 0; this.local.textContent = net ? u.shared : st === 'off' ? u.off : st === 'wait' ? u.loading : u.local;
+    this.news.textContent = u[this.word] || ''; this.news.hidden = !this.word; this.sendBtn.textContent = u.send; this.sendBtn.hidden = !(this.owed && !this.owed.busy);
     this.whoText.textContent = u.who; this.who.placeholder = u.guest;
   },
   tally() { const u = SAY[this.lang], n = v => v.toLocaleString(this.lang === 'vi' ? 'vi-VN' : 'en-GB'), s = `${u.score} ${n(this.game.score)}   ${u.best} ${n(Math.max(this.best(), this.game.score))}`; if (this.shown !== s) this.sc.textContent = this.shown = s; },

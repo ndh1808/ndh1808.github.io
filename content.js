@@ -133,6 +133,9 @@ window.CONTENT = {
   music: true,
   songs: [],
 
+  // Bảng xếp hạng chung: địa chỉ Firebase Realtime Database. Để trống thì bảng chỉ lưu trên từng máy.
+  scoresUrl: "https://ndh1808-web-default-rtdb.asia-southeast1.firebasedatabase.app",
+
   contact: {
     email: "phamhuy18082003@gmail.com",
     // Mã nhận góp ý thẳng từ trang. Lấy tại https://web3forms.com (nhập email, mã được gửi về mail).
