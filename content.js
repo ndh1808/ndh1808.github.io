@@ -26,7 +26,7 @@ window.CONTENT = {
       vi: "Tôi là học viên cao học ngành Kỹ thuật viễn thông tại Đại học Bách khoa Hà Nội. Công việc của tôi đi từ xây dựng mô hình, mô phỏng hệ thống MIMO-OFDM đến đánh giá thuật toán giải mã theo tỉ lệ lỗi và độ phức tạp. Tôi muốn tham gia nghiên cứu, phát triển và kiểm thử các hệ thống vô tuyến, và đưa giải pháp từ mô phỏng đến kiểm chứng trong thực tế.",
       en: "I am a master's student in Telecommunications Engineering at Hanoi University of Science and Technology. My work runs from building models and simulating MIMO-OFDM systems to evaluating decoding algorithms by error rate and complexity. I want to join the research, development and testing of wireless systems, and take solutions from simulation to validation in practice."
     },
-    photo: "",            // ví dụ "images/chan-dung.jpg" (tạo thư mục images cạnh file này)
+    photo: "chan-dung.jpg",            // ví dụ "images/chan-dung.jpg" (tạo thư mục images cạnh file này)
     facts: [
       { label: { vi: "Nơi ở", en: "Based in" },     value: { vi: "Hà Nội", en: "Hanoi, Vietnam" } },
       { label: { vi: "Hiện tại", en: "Currently" }, value: { vi: "Học viên cao học, Đại học Bách khoa Hà Nội", en: "Master's student, HUST" } },

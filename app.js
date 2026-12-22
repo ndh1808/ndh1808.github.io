@@ -15,7 +15,7 @@ const UI = {
     ok: (e, it) => `Đã sửa hết ${e} bit sai sau ${it} vòng lặp`,
     fail: e => `Nhiễu quá lớn, còn ${e} bit sai. Hãy giảm mức nhiễu.`,
     view: 'Xem dự án', talk: 'Hãy liên hệ với tôi', copy: 'Chép email', copied: 'Đã chép',
-    cv: 'Tải CV', hello: 'Xin chào', thanks: 'Cảm ơn bạn', guest: 'Thử tên của bạn', go: 'Truyền', top: 'Lên đầu trang',
+    cv: 'CV', seeCv: 'Xem CV', pdf: 'Tải bản PDF', hello: 'Xin chào', thanks: 'Cảm ơn bạn', guest: 'Thử tên của bạn', go: 'Truyền', top: 'Lên đầu trang',
     play: 'Giải trí', feedback: 'Góp ý', ask: 'Đóng góp ý kiến', askNote: 'Bạn thấy trang hay nghiên cứu của tôi cần sửa gì, hãy viết cho tôi. Thư sẽ được soạn sẵn trong ứng dụng mail của bạn, bạn chỉ cần bấm gửi.',
     who: 'Tên của bạn (không bắt buộc)', msg: 'Ý kiến của bạn', sendMail: 'Soạn thư góp ý', sendGmail: 'Soạn bằng Gmail', copyMsg: 'Chép nội dung',
     askDirect: 'Bạn thấy trang hay nghiên cứu của tôi cần sửa gì, hãy viết ngay tại đây. Ý kiến được chuyển tới email của tôi qua dịch vụ Web3Forms.',
@@ -36,7 +36,7 @@ const UI = {
     ok: (e, it) => `All ${e} wrong bits corrected in ${it} iterations`,
     fail: e => `Too much noise, ${e} bits still wrong. Lower the noise level.`,
     view: 'View project', talk: 'Get in touch', copy: 'Copy email', copied: 'Copied',
-    cv: 'Download CV', hello: 'Hello', thanks: 'Thank you', guest: 'Try your name', go: 'Send', top: 'Back to top',
+    cv: 'CV', seeCv: 'View CV', pdf: 'Download PDF', hello: 'Hello', thanks: 'Thank you', guest: 'Try your name', go: 'Send', top: 'Back to top',
     play: 'Play', feedback: 'Feedback', ask: 'Share your feedback', askNote: 'If something on this site or in my research could be better, write to me. Your email app opens with the message ready, and you only need to press send.',
     who: 'Your name (optional)', msg: 'Your feedback', sendMail: 'Write the email', sendGmail: 'Write in Gmail', copyMsg: 'Copy message',
     askDirect: 'If something on this site or in my research could be better, tell me right here. Your message reaches my inbox through the Web3Forms service.',
@@ -174,6 +174,28 @@ function askForm(mail, draft, key) {
     try { await navigator.clipboard.writeText(m); tell(u.copiedMsg(mail)); } catch { tell(u.noCopy); say.select(); }
   };
 }
+const SHEET = `
+*{box-sizing:border-box;margin:0;padding:0}
+:host{display:block;container-type:inline-size}
+.page{padding:clamp(24px,6.5cqi,72px);font:400 16px/1.55 Archivo,"Segoe UI",system-ui,sans-serif;color:#14172e}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}
+a:focus-visible{outline:3px solid #0b2bff;outline-offset:3px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 40px;padding-bottom:22px;border-bottom:3px solid #0b2bff}
+h1{font-size:clamp(30px,5cqi,46px);font-weight:800;font-stretch:112%;line-height:1.1;letter-spacing:-.02em}
+.role{margin-top:8px;font-size:18px;font-weight:600;color:#0b2bff}
+.contact{text-align:right}
+section{margin-top:32px}
+h2{margin-bottom:12px;font-size:21px;font-weight:750;line-height:1.3;color:#0b2bff}
+.row{display:grid;grid-template-columns:210px minmax(0,1fr);gap:2px 28px}
+.row+.row{margin-top:18px}
+.row>:first-child,.at{color:#525873}
+.row>:first-child{font-variant-numeric:tabular-nums}
+h3{font-size:17px;font-weight:700;line-height:1.4}
+ul{margin-top:4px;padding-left:20px}
+li::marker{color:#0b2bff}
+.skills .row+.row{margin-top:10px}
+.skills .row>:first-child{color:inherit;font-weight:650}
+@container (max-width:640px){.row{grid-template-columns:minmax(0,1fr)}.contact{text-align:left}}`;
 const has = a => Array.isArray(a) && a.length > 0;
 function render() {
   const u = UI[lang], a = C.about || {}, k = C.contact || {};
@@ -189,7 +211,7 @@ function render() {
     ${split('sphere', ON_LIGHT, `<p class="lead">${t(a.lead)}</p>
     <div class="more"><p>${t(a.body)}</p>
     <dl>${(a.facts || []).filter(f => raw(f.value)).map(f => `<div><dt>${t(f.label)}</dt><dd>${t(f.value)}</dd></div>`).join('')}</dl>
-    ${url(a.photo) ? `<img src="${url(a.photo)}" alt="${esc(plain(C.name))}">` : ''}</div>`)}</section>`]);
+    ${url(a.photo) ? `<figure class="photo"><img src="${url(a.photo)}" alt="${esc(plain(C.name))}"></figure>` : ''}</div>`)}</section>`]);
 
   if (has(C.projects)) parts.push(['projects', `<div id="projects"><h2 class="sr">${u.projects}</h2>${C.projects.map((p, i) => `
     <section class="project p${i % 3}"><div class="art" data-colors="${PROJECT[i % 3]}" data-kind="${url(p.image) ? 'frame' : ART[p.visual] ? p.visual : 'wave'}">${url(p.image) ? `<img src="${url(p.image)}" alt="" loading="lazy">` : G ? '' : (ART[p.visual] || ART.wave)()}</div>
@@ -206,6 +228,11 @@ function render() {
   if (has(C.publications)) parts.push(['pubs', `<section class="pubs" id="pubs"><h2>${u.pubs}</h2><ol>${C.publications.map(p => `
     <li><b>${url(p.link) ? `<a href="${url(p.link)}">${t(p.title)}</a>` : t(p.title)}</b><span>${t(p.where)}</span><time>${t(p.year)}</time></li>`).join('')}</ol></section>`]);
 
+  // Mục CV: nội dung lấy từ cv.js, đặt trong khung riêng để không lẫn kiểu chữ của trang
+  const paper = (window.CV || {})[lang], pdf = url(raw(k.cv));
+  if (paper) parts.push(['cv', `<section class="cv" id="cv"><h2>${u.cv}</h2><div class="sheet" id="sheet"></div>
+    ${pdf ? `<div class="acts"><a href="${pdf}" download>${u.pdf}</a></div>` : ''}</section>`]);
+
   if (window.Play && C.games !== false) parts.push(['play', '<section class="play" id="play"></section>']);
 
   const mail = raw(k.email), real = mail && !blank(mail);
@@ -221,13 +248,14 @@ function render() {
   $('main').innerHTML = parts.map(p => p[1]).join('');
   $('nav').innerHTML = [...parts.map(p => p[0]), 'contact'].map(id => `<a href="#${id}">${u[id]}</a>`).join('');
 
+  if (paper) $('sheet').attachShadow({ mode: 'open' }).innerHTML = `<style>${SHEET}</style><div class="page">${paper}</div>`;
   if ($('play')) Play.mount($('play'), lang);
   if (window.Tune && C.music !== false) { if (!Tune.root) Tune.init(C.songs); Tune.speak(lang); }
   if (real) askForm(mail, draft, raw(k.formKey).trim());
   $('contact').innerHTML = `<div class="stage" data-kind="text" data-colors="#ffffff,#ff6a3d,#0a1c9e"></div><h2>${u.talk}</h2>
     ${mail ? (real ? `<a class="mail" href="mailto:${esc(mail)}">${esc(mail)}</a>` : `<p class="mail">${t(mail)}</p>`) : ''}
     <div class="acts">${real ? `<button type="button" id="copy">${u.copy}</button>` : ''}
-    ${url(raw(k.cv)) ? `<a href="${url(raw(k.cv))}" download>${u.cv}</a>` : ''}
+    ${paper ? `<a href="#cv">${u.seeCv}</a>` : pdf ? `<a href="${pdf}" download>${u.pdf}</a>` : ''}
     ${(k.links || []).filter(l => url(l.url)).map(l => `<a href="${url(l.url)}" rel="me">${esc(l.name)}</a>`).join('')}</div>
     <div class="end"><span>© ${new Date().getFullYear()} ${esc(plain(C.name))}</span><a href="#top">${u.top}</a></div>`;
   if (real) $('copy').onclick = async e => {
