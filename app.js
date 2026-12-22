@@ -230,8 +230,10 @@ function render() {
 
   // Mục CV: nội dung lấy từ cv.js, đặt trong khung riêng để không lẫn kiểu chữ của trang
   const paper = (window.CV || {})[lang], pdf = url(raw(k.cv));
-  if (paper) parts.push(['cv', `<section class="cv" id="cv"><h2>${u.cv}</h2><div class="sheet" id="sheet"></div>
-    ${pdf ? `<div class="acts"><a href="${pdf}" download>${u.pdf}</a></div>` : ''}</section>`]);
+  if (paper) parts.push(['cv', `<section class="cv" id="cv"><h2>${u.cv}</h2>
+    <div class="acts pick">${[['vi', 'Tiếng Việt'], ['en', 'English']].filter(x => CV[x[0]]).map(([l, name]) => `<button type="button" lang="${l}" data-cv="${l}">${name}</button>`).join('')}</div>
+    <div class="sheet" id="sheet"></div>
+    ${pdf ? `<div class="acts"><a id="cvpdf" href="${pdf}" download>${u.pdf}</a></div>` : ''}</section>`]);
 
   if (window.Play && C.games !== false) parts.push(['play', '<section class="play" id="play"></section>']);
 
@@ -248,7 +250,16 @@ function render() {
   $('main').innerHTML = parts.map(p => p[1]).join('');
   $('nav').innerHTML = [...parts.map(p => p[0]), 'contact'].map(id => `<a href="#${id}">${u[id]}</a>`).join('');
 
-  if (paper) $('sheet').attachShadow({ mode: 'open' }).innerHTML = `<style>${SHEET}</style><div class="page">${paper}</div>`;
+  if (paper) {
+    // Mở đầu theo ngôn ngữ của trang, người xem đổi riêng CV được
+    const box = $('sheet').attachShadow({ mode: 'open' }), keys = document.querySelectorAll('[data-cv]');
+    const read = l => {
+      box.innerHTML = `<style>${SHEET}</style><div class="page" lang="${l}">${CV[l]}</div>`;
+      keys.forEach(b => b.setAttribute('aria-pressed', b.dataset.cv === l));
+      if ($('cvpdf')) $('cvpdf').href = typeof k.cv === 'object' ? k.cv[l] || raw(k.cv) : k.cv;
+    };
+    keys.forEach(b => b.onclick = () => read(b.dataset.cv)); read(lang);
+  }
   if ($('play')) Play.mount($('play'), lang);
   if (window.Tune && C.music !== false) { if (!Tune.root) Tune.init(C.songs); Tune.speak(lang); }
   if (real) askForm(mail, draft, raw(k.formKey).trim());
@@ -453,8 +464,7 @@ $('noise').oninput = send;
 function setLang(l) {
   if (l === lang) return;
   lang = l; try { localStorage.setItem('lang', l); } catch {}
-  const swap = () => { render(); layout(); };
-  document.startViewTransition && !still.matches ? document.startViewTransition(swap).ready.catch(() => {}) : swap();
+  render(); layout();   // đổi ngay, không chờ hiệu ứng chuyển cảnh
 }
 $('lang-vi').onclick = () => setLang('vi');
 $('lang-en').onclick = () => setLang('en');

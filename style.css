@@ -110,6 +110,9 @@ section>*{max-width:1240px;margin-inline:auto}
 
 /* Tờ CV */
 .cv{--bg:var(--ice);--face:var(--blue);--on:#fff;--low:#0719a0;--edge:#050f66}
+.cv .pick{margin-top:clamp(24px,3vw,36px)}
+.cv .pick button{--face:#fff;--on:var(--ink);--low:#8fa0ff;--edge:#5f78ff}
+.cv .pick [aria-pressed=true]{--face:var(--blue);--on:#fff;--low:#0719a0;--edge:#050f66}
 .cv .sheet{max-width:940px;margin:clamp(28px,4vw,52px) 0 0 max(0px,calc((100% - 940px)/2));background:#fff;
   box-shadow:1px 1px var(--blue),2px 2px var(--blue),3px 3px var(--blue),4px 4px var(--blue),5px 5px var(--blue),6px 6px var(--blue),7px 7px var(--blue),8px 8px var(--blue),9px 9px var(--blue),10px 10px var(--blue)}
 
@@ -276,7 +279,6 @@ mark{background:none;color:inherit;border-bottom:2px dashed currentColor}
 @keyframes ink{from{opacity:.22}}
 @keyframes widen{from{font-stretch:62%}to{font-stretch:125%}}
 @keyframes fold{from{transform:perspective(1100px) translateZ(-420px) rotateX(-75deg) rotateY(35deg)}}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
 @media print{
   *,*::before,*::after{transform:none!important;text-shadow:none!important;box-shadow:none!important}
   .photo::before,.photo::after,li::before,li::after,dl div::before,dl div::after{display:none}
