@@ -126,6 +126,40 @@ window.CONTENT = {
     }
   ],
 
+  // Dịch vụ. Để items: [] thì mục này tự ẩn.
+  services: {
+    items: [
+      {
+        title: { vi: "Mô phỏng viễn thông", en: "Telecom simulation" },
+        text: {
+          vi: "Bạn có hệ thống hoặc thuật toán cần kiểm chứng, tôi dựng mô phỏng và chạy kết quả cho bạn.",
+          en: "If you have a system or algorithm to verify, I will build the simulation and run the results for you."
+        },
+        points: [
+          { vi: "MIMO, OFDM, STBC, mã LDPC 5G NR", en: "MIMO, OFDM, STBC, 5G NR LDPC codes" },
+          { vi: "Viết bằng MATLAB hoặc Python", en: "Written in MATLAB or Python" },
+          { vi: "Bàn giao mã nguồn, đồ thị BER / BLER và phần giải thích ngắn", en: "You receive source code, BER / BLER plots and a short explanation" }
+        ]
+      },
+      {
+        title: { vi: "Làm web cá nhân", en: "Personal websites" },
+        text: {
+          vi: "Trang hồ sơ, giới thiệu bản thân hoặc nhóm nghiên cứu. Trang bạn đang xem là một ví dụ.",
+          en: "Portfolios and introduction pages for you or your research group. The site you are viewing is one example."
+        },
+        points: [
+          { vi: "Giao diện riêng, có thể song ngữ", en: "Custom design, bilingual if needed" },
+          { vi: "Xem tốt trên máy tính và điện thoại", en: "Works on desktop and mobile" },
+          { vi: "Đưa lên mạng và hướng dẫn bạn tự sửa nội dung", en: "Published online, with guidance on editing the content yourself" }
+        ]
+      }
+    ],
+    note: {
+      vi: "Giá tùy theo khối lượng, tôi báo trước khi bắt đầu. Tôi không nhận làm hộ đồ án, luận văn để nộp.",
+      en: "Pricing depends on the scope and is agreed before any work starts. I do not write coursework or theses for submission."
+    }
+  },
+
   // Khu giải trí và nút nhạc: đổi true thành false để ẩn.
   // Thêm nhạc của bạn: đặt file cạnh trang rồi viết { name: "Tên bài", file: "nhac/bai-1.mp3" }.
   // Trang công khai nên chỉ dùng nhạc bạn có quyền sử dụng.

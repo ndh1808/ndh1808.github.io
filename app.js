@@ -15,7 +15,7 @@ const UI = {
     ok: (e, it) => `Đã sửa hết ${e} bit sai sau ${it} vòng lặp`,
     fail: e => `Nhiễu quá lớn, còn ${e} bit sai. Hãy giảm mức nhiễu.`,
     view: 'Xem dự án', talk: 'Hãy liên hệ với tôi', copy: 'Chép email', copied: 'Đã chép',
-    cv: 'CV', seeCv: 'Xem CV', pdf: 'Tải bản PDF', hello: 'Xin chào', thanks: 'Cảm ơn bạn', guest: 'Thử tên của bạn', go: 'Truyền', top: 'Lên đầu trang',
+    cv: 'CV', services: 'Dịch vụ', order: 'Gửi yêu cầu', orderNote: 'Mô tả ngắn việc bạn cần và thời hạn mong muốn. Yêu cầu được chuyển tới email của tôi qua dịch vụ Web3Forms.', orderBack: 'Email của bạn, để tôi trả lời', orderMsg: 'Bạn cần làm gì?', orderSent: 'Đã gửi yêu cầu. Tôi sẽ trả lời qua email của bạn.', needBack: 'Hãy điền email để tôi trả lời bạn.', orderNeed: 'Hãy mô tả việc bạn cần trước khi gửi.', seeCv: 'Xem CV', pdf: 'Tải bản PDF', hello: 'Xin chào', thanks: 'Cảm ơn bạn', guest: 'Thử tên của bạn', go: 'Truyền', top: 'Lên đầu trang',
     play: 'Giải trí', feedback: 'Góp ý', ask: 'Đóng góp ý kiến', askNote: 'Bạn thấy trang hay nghiên cứu của tôi cần sửa gì, hãy viết cho tôi. Thư sẽ được soạn sẵn trong ứng dụng mail của bạn, bạn chỉ cần bấm gửi.',
     who: 'Tên của bạn (không bắt buộc)', msg: 'Ý kiến của bạn', sendMail: 'Soạn thư góp ý', sendGmail: 'Soạn bằng Gmail', copyMsg: 'Chép nội dung',
     askDirect: 'Bạn thấy trang hay nghiên cứu của tôi cần sửa gì, hãy viết ngay tại đây. Ý kiến được chuyển tới email của tôi qua dịch vụ Web3Forms.',
@@ -36,7 +36,7 @@ const UI = {
     ok: (e, it) => `All ${e} wrong bits corrected in ${it} iterations`,
     fail: e => `Too much noise, ${e} bits still wrong. Lower the noise level.`,
     view: 'View project', talk: 'Get in touch', copy: 'Copy email', copied: 'Copied',
-    cv: 'CV', seeCv: 'View CV', pdf: 'Download PDF', hello: 'Hello', thanks: 'Thank you', guest: 'Try your name', go: 'Send', top: 'Back to top',
+    cv: 'CV', services: 'Services', order: 'Send a request', orderNote: 'Briefly describe what you need and when you need it. Your request reaches my inbox through the Web3Forms service.', orderBack: 'Your email, so I can reply', orderMsg: 'What do you need?', orderSent: 'Request sent. I will reply to your email.', needBack: 'Please enter your email so I can reply.', orderNeed: 'Please describe what you need first.', seeCv: 'View CV', pdf: 'Download PDF', hello: 'Hello', thanks: 'Thank you', guest: 'Try your name', go: 'Send', top: 'Back to top',
     play: 'Play', feedback: 'Feedback', ask: 'Share your feedback', askNote: 'If something on this site or in my research could be better, write to me. Your email app opens with the message ready, and you only need to press send.',
     who: 'Your name (optional)', msg: 'Your feedback', sendMail: 'Write the email', sendGmail: 'Write in Gmail', copyMsg: 'Copy message',
     askDirect: 'If something on this site or in my research could be better, tell me right here. Your message reaches my inbox through the Web3Forms service.',
@@ -133,16 +133,19 @@ function askForm(mail, draft, key) {
   const text = () => {
     const m = say.value.trim(), n = who.value.trim();
     say.setAttribute('aria-invalid', !m);
-    if (!m) { tell(u.needMsg); say.focus(); return ''; }
+    if (!m) { tell(order ? u.orderNeed : u.needMsg); say.focus(); return ''; }
     return (n ? `${u.from}: ${n}\n\n` : '') + m;
   };
   const enc = s => encodeURIComponent(s.replace(/\r?\n/g, '\r\n'));
   async function post() {
-    back.setAttribute('aria-invalid', !back.checkValidity());
+    const missing = order && !back.value.trim();
+    back.setAttribute('aria-invalid', missing || !back.checkValidity());
+    if (missing) { tell(u.needBack); return back.focus(); }
     if (!back.checkValidity()) { tell(u.badMail); return back.focus(); }
     if ($('trap').checked) return;   // chỉ máy tự động mới tích ô ẩn này
     const btn = $('send'), data = new FormData(), stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
-    data.set('access_key', key); data.set('subject', u.subject); data.set('from_name', who.value.trim() || u.subject);
+    data.set('access_key', key); const subject = order ? `${u.services}: ${order}` : u.subject;
+    data.set('subject', subject); data.set('from_name', who.value.trim() || subject);
     if (who.value.trim()) data.set('name', who.value.trim());
     if (back.value.trim()) data.set('email', back.value.trim());
     data.set('message', say.value.trim());
@@ -154,20 +157,20 @@ function askForm(mail, draft, key) {
     } catch {}
     clearTimeout(timer); btn.disabled = false;
     if (ok) say.value = '';
-    tell(ok ? u.sent : u.failed);
+    tell(ok ? (order ? u.orderSent : u.sent) : u.failed);
     $('gmail').hidden = $('copysay').hidden = ok;
   }
   $('ask').onsubmit = e => {
     e.preventDefault();
     const m = text(); if (!m) return;
     if (key) return post();
-    const to = `mailto:${mail}?subject=${enc(u.subject)}&body=${enc(m)}`;
+    const to = `mailto:${mail}?subject=${enc(order ? `${u.services}: ${order}` : u.subject)}&body=${enc(m)}`;
     if (to.length > 2000) return tell(u.tooLong);   // Windows cắt địa chỉ mailto dài hơn mức này
     tell(u.opened); location.href = to;
   };
   $('gmail').onclick = () => {
     const m = text(); if (!m) return;
-    open(`https://mail.google.com/mail/?view=cm&fs=1&to=${enc(mail)}&su=${enc(u.subject)}&body=${enc(m)}`, '_blank', 'noopener');
+    open(`https://mail.google.com/mail/?view=cm&fs=1&to=${enc(mail)}&su=${enc(order ? `${u.services}: ${order}` : u.subject)}&body=${enc(m)}`, '_blank', 'noopener');
   };
   $('copysay').onclick = async () => {
     const m = text(); if (!m) return;
@@ -196,6 +199,7 @@ li::marker{color:#0b2bff}
 .skills .row+.row{margin-top:10px}
 .skills .row>:first-child{color:inherit;font-weight:650}
 @container (max-width:640px){.row{grid-template-columns:minmax(0,1fr)}.contact{text-align:left}}`;
+let order = '';   // tên dịch vụ đang được yêu cầu, rỗng là góp ý thường
 const has = a => Array.isArray(a) && a.length > 0;
 function render() {
   const u = UI[lang], a = C.about || {}, k = C.contact || {};
@@ -235,6 +239,11 @@ function render() {
     <div class="sheet" id="sheet"></div>
     ${pdf ? `<div class="acts"><a id="cvpdf" href="${pdf}" download>${u.pdf}</a></div>` : ''}</section>`]);
 
+  const jobs = C.services || {};
+  if (has(jobs.items)) parts.push(['services', `<section class="services" id="services"><h2>${u.services}</h2><div class="offers">${jobs.items.map((s, i) => `
+    <article><h3>${t(s.title)}</h3><p>${t(s.text)}</p><ul>${(s.points || []).map(x => `<li>${t(x)}</li>`).join('')}</ul>
+    ${raw(k.email) && !blank(k.email) ? `<a href="#feedback" data-order="${i}">${u.order}</a>` : ''}</article>`).join('')}</div>${raw(jobs.note) ? `<p class="terms">${t(jobs.note)}</p>` : ''}</section>`]);
+
   if (window.Play && C.games !== false) parts.push(['play', '<section class="play" id="play"></section>']);
 
   const mail = raw(k.email), real = mail && !blank(mail);
@@ -262,7 +271,20 @@ function render() {
   }
   if ($('play')) Play.mount($('play'), lang);
   if (window.Tune && C.music !== false) { if (!Tune.root) Tune.init(C.songs); Tune.speak(lang); }
-  if (real) askForm(mail, draft, raw(k.formKey).trim());
+  if (real) {
+    askForm(mail, draft, raw(k.formKey).trim());
+    // Bấm "Gửi yêu cầu" thì mẫu góp ý chuyển thành mẫu yêu cầu cho dịch vụ đó
+    const mode = name => {
+      order = name;
+      const box = $('feedback'), say = (q, s) => { const e = box.querySelector(q); if (e) e.textContent = s; };
+      say('h2', name || u.ask); say('.hint', name ? u.orderNote : k.formKey ? u.askDirect : u.askNote);
+      say('[for=back]', name ? u.orderBack : u.back); say('[for=say]', name ? u.orderMsg : u.msg); say('#said', '');
+      if (k.formKey) say('#send', name ? u.order : u.send);
+    };
+    mode('');
+    document.querySelectorAll('[data-order]').forEach(b => b.onclick = () => { mode(plain(jobs.items[b.dataset.order].title)); $('who').focus({ preventScroll: true }); });
+    document.querySelectorAll('#nav a[href="#feedback"]').forEach(b => b.onclick = () => mode(''));
+  }
   $('contact').innerHTML = `<div class="stage" data-kind="text" data-colors="#ffffff,#ff6a3d,#0a1c9e"></div><h2>${u.talk}</h2>
     ${mail ? (real ? `<a class="mail" href="mailto:${esc(mail)}">${esc(mail)}</a>` : `<p class="mail">${t(mail)}</p>`) : ''}
     <div class="acts">${real ? `<button type="button" id="copy">${u.copy}</button>` : ''}
