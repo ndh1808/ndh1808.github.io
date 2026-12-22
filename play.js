@@ -318,10 +318,12 @@ const keyOf = e => KEYS[e.code] || e.key;
 const GAMES = { snake: { make: Snake, pad: [[L, '←'], [U, '↑'], [D, '↓'], [R, '→']] }, blocks: { make: Blocks, pad: [[L, '←'], [U, '↻'], [D, '↓'], [R, '→'], [' ', '⤓']] }, race: { make: Race, pad: [[L, '←'], [U, '▲'], [D, '▼'], [R, '→']] } };
 const SAY = {
   vi: { title: 'Giải trí một chút', intro: 'Nghỉ tay với ba trò chơi, vẽ bằng khối như phần còn lại của trang.', snake: 'Rắn săn mồi', blocks: 'Xếp hình', race: 'Đua xe',
+    who: 'Tên người chơi', guest: 'Khách', table: 'Bảng thành tích', day: 'Ngày', none: 'Chưa có ai. Hãy là người đầu tiên!', local: 'Bảng lưu trên thiết bị này.',
     score: 'Điểm', best: 'Kỷ lục', start: 'Bắt đầu', pause: 'Tạm dừng', resume: 'Chơi tiếp', again: 'Chơi lại', over: 'Kết thúc', after: 'Tiếp theo', lines: 'Hàng', level: 'Cấp', paused: 'Đang tạm dừng',
     how: { snake: 'Dùng phím mũi tên hoặc WASD để đổi hướng. Ăn khối cam để dài ra, đừng chạm tường hay thân mình.', blocks: 'Dùng phím mũi tên hoặc WASD: trái, phải để dời, lên để xoay, xuống để rơi nhanh. Phím cách để thả hẳn.', race: 'Dùng phím mũi tên hoặc WASD: trái, phải để lái, lên để tăng tốc, xuống để phanh. Tránh các xe phía trước.' },
     keys: 'Phím P để tạm dừng.', pad: { [L]: 'Trái', [R]: 'Phải', [U]: 'Lên', [D]: 'Xuống', ' ': 'Thả' } },
   en: { title: 'Take a break', intro: 'Three small games, drawn in blocks like the rest of the site.', snake: 'Snake', blocks: 'Falling blocks', race: 'Racing',
+    who: 'Player name', guest: 'Guest', table: 'High scores', day: 'Date', none: 'Nobody yet. Be the first!', local: 'Scores are kept on this device.',
     score: 'Score', best: 'Best', start: 'Start', pause: 'Pause', resume: 'Resume', again: 'Play again', over: 'Game over', after: 'Next', lines: 'Lines', level: 'Level', paused: 'Paused',
     how: { snake: 'Use the arrow keys or WASD to turn. Eat the orange block to grow, and avoid the walls and yourself.', blocks: 'Use the arrow keys or WASD: left and right move, up rotates, down drops faster. Space drops all the way.', race: 'Use the arrow keys or WASD: left and right steer, up speeds up, down brakes. Avoid the cars ahead.' },
     keys: 'Press P to pause.', pad: { [L]: 'Left', [R]: 'Right', [U]: 'Up', [D]: 'Down', ' ': 'Drop' } }
@@ -335,10 +337,15 @@ const Play = {
     this.tabs = Object.fromEntries(Object.keys(GAMES).map(id => { const b = el('button', { type: 'button' }); b.onclick = () => this.pick(id); return [id, b]; }));
     this.h = el('h2'); this.intro = el('p', { className: 'hint' }); this.how = el('p', { className: 'how' }); this.sc = el('p', { className: 'score' }); this.pad = el('div', { className: 'pad' });
     this.said = el('p', { className: 'sr' }); this.said.setAttribute('role', 'status');
+    this.who = el('input', { type: 'text', id: 'player', maxLength: 20, autocomplete: 'nickname', value: load('player') || '' }); this.whoText = el('label', { htmlFor: 'player' });
+    this.who.oninput = () => { save('player', this.who.value.trim()); if (this.state === 'over' && this.mark && this.unnamed) { this.mark.n = this.who.value.trim(); this.store(); this.table(); } };
+    this.who.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.run(); } };
+    this.tbody = el('tbody'); this.th = ['', '', '', ''].map(() => el('th', { scope: 'col' })); this.cap = el('caption'); this.none = el('p'); this.local = el('p', { className: 'local' });
+    this.rank = el('div', { className: 'rank' }, el('table', {}, this.cap, el('thead', {}, el('tr', {}, ...this.th)), this.tbody), this.none, this.local);
     this.box = el('div', { className: 'arcade' }, el('div', { className: 'screen' }, this.cv, this.pad),
-      el('div', { className: 'side' }, el('div', { className: 'acts tabs' }, ...Object.values(this.tabs)), this.sc, this.how, el('div', { className: 'acts' }, this.go, this.redo), this.said));
+      el('div', { className: 'side' }, el('div', { className: 'acts tabs' }, ...Object.values(this.tabs)), el('div', { className: 'who' }, this.whoText, this.who), this.sc, this.how, el('div', { className: 'acts' }, this.go, this.redo), this.said), this.rank);
     this.go.onclick = () => { this.state === 'run' ? this.pause() : this.run(); };
-    this.redo.onclick = () => { this.fresh(); this.run(); };
+    this.redo.onclick = () => { this.keep(); this.fresh(); this.run(); };
     this.cv.onclick = () => { if (this.state !== 'run') this.run(); };
     this.cv.onkeydown = e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -368,8 +375,8 @@ const Play = {
     this.h.textContent = u.title; this.intro.textContent = u.intro; for (const id in this.tabs) this.tabs[id].textContent = u[id];
     this.paint();
   },
-  fresh() { this.game = new GAMES[this.id].make(); this.state = 'ready'; this.paint(); },
-  pick(id) { this.pause(); this.id = id; this.fresh(); },
+  fresh() { this.mark = null; this.game = new GAMES[this.id].make(); this.state = 'ready'; this.paint(); },
+  pick(id) { this.pause(); if (this.state === 'pause') this.keep(); this.id = id; this.rows = null; this.mark = null; this.fresh(); },
   run() {
     if (this.state === 'over') this.fresh();
     if (this.state === 'run') return;
@@ -383,8 +390,28 @@ const Play = {
     requestAnimationFrame(tick);
   },
   pause() { if (this.state === 'run') { this.state = 'pause'; this.paint(); } },
-  best() { return +load('best-' + this.id) || 0; },
-  keep() { if (this.game.score > this.best()) save('best-' + this.id, this.game.score); },
+  // Bảng thành tích: 8 lượt cao điểm nhất của từng trò, lưu trên máy người chơi
+  scores() {
+    if (this.rows) return this.rows;
+    let a = []; try { a = JSON.parse(load('scores-' + this.id)) || []; } catch {}
+    a = (Array.isArray(a) ? a : []).filter(r => r && r.s > 0).map(r => ({ n: String(r.n || '').slice(0, 20), s: +r.s, d: +r.d || 0 }));
+    const old = +load('best-' + this.id); if (!a.length && old > 0) a.push({ n: '', s: old, d: 0 });
+    return this.rows = a.sort((x, y) => y.s - x.s).slice(0, 8);
+  },
+  store() { save('scores-' + this.id, JSON.stringify(this.rows)); },
+  best() { const a = this.scores(); return a.length ? a[0].s : 0; },
+  keep() {
+    if (!this.game.score) return;
+    const a = this.scores(), r = { n: this.who.value.trim(), s: this.game.score, d: Date.now() };
+    a.push(r); a.sort((x, y) => y.s - x.s || x.d - y.d); a.length = Math.min(a.length, 8); this.mark = a.includes(r) ? r : null; this.unnamed = !r.n; this.store();   // lượt chưa có tên thì được điền tên sau
+  },
+  table() {
+    const u = SAY[this.lang], loc = this.lang === 'vi' ? 'vi-VN' : 'en-GB', a = this.scores();
+    this.cap.textContent = `${u.table}: ${u[this.id]}`; ['#', u.who, u.score, u.day].forEach((t, i) => { this.th[i].textContent = t; });
+    this.tbody.replaceChildren(...a.map((r, i) => { const tr = el('tr', { className: r === this.mark ? 'new' : '' }, ...[i + 1, r.n || u.guest, r.s.toLocaleString(loc), r.d ? new Date(r.d).toLocaleDateString(loc, { day: '2-digit', month: '2-digit' }) : ''].map(t => el('td', { textContent: t }))); return tr; }));
+    this.none.textContent = u.none; this.none.hidden = a.length > 0; this.local.textContent = u.local;
+    this.whoText.textContent = u.who; this.who.placeholder = u.guest;
+  },
   tally() { const u = SAY[this.lang], n = v => v.toLocaleString(this.lang === 'vi' ? 'vi-VN' : 'en-GB'), s = `${u.score} ${n(this.game.score)}   ${u.best} ${n(Math.max(this.best(), this.game.score))}`; if (this.shown !== s) this.sc.textContent = this.shown = s; },
   paint() {
     const u = SAY[this.lang], st = this.state;
@@ -403,6 +430,7 @@ const Play = {
       }));
     }
     this.said.textContent = st === 'over' ? `${u.over}. ${u.score} ${this.game.score}` : st === 'pause' ? u.paused : '';
+    if (st !== 'run') this.table();
     this.tally(); this.draw();
   },
   draw() {
