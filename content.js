@@ -39,8 +39,8 @@ window.CONTENT = {
     {
       title: { vi: "OMS-CNN: giải mã LDPC thích ứng kênh truyền", en: "OMS-CNN: channel-adaptive LDPC decoding" },
       text: {
-        vi: "Thuật toán Offset Min-Sum thường dùng hệ số cố định, dù kênh truyền luôn thay đổi. Tôi đề xuất kiến trúc dùng mạng CNN để dự đoán kênh truyền và tự điều chỉnh hệ số cho bộ giải mã LDPC trong 5G NR.",
-        en: "Offset Min-Sum decoding usually relies on a fixed factor, although the channel keeps changing. I proposed an architecture where a CNN predicts the channel and adjusts that factor for the 5G NR LDPC decoder."
+        vi: "Thuật toán Offset Min-Sum thường dùng tham số cố định, dù điều kiện kênh luôn thay đổi. Tôi đề xuất bộ giải mã LDPC cho 5G NR, trong đó một mạng CNN nhỏ đọc trạng thái giải mã để sinh hệ số chuẩn hóa α và độ lệch β, riêng cho từng vòng lặp và từng nhóm nút kiểm tra.",
+        en: "Offset Min-Sum decoding usually relies on fixed parameters, although channel conditions keep changing. I propose a 5G NR LDPC decoder in which a small CNN reads the decoding state and generates the normalization factor α and the offset β for each iteration and each group of check nodes."
       },
       year: { vi: "Luận văn thạc sĩ, 04/2026 đến nay", en: "Master's thesis, Apr 2026 to now" },
       tags: ["5G NR", "Offset Min-Sum", "CNN"], link: "", image: "", visual: "graph"
