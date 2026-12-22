@@ -312,15 +312,18 @@ class Race {
 }
 
 const L = 'ArrowLeft', R = 'ArrowRight', U = 'ArrowUp', D = 'ArrowDown';
+// Đọc theo vị trí phím (code) để WASD vẫn đúng khi đang bật bộ gõ tiếng Việt
+const KEYS = { KeyA: L, KeyD: R, KeyW: U, KeyS: D, ArrowLeft: L, ArrowRight: R, ArrowUp: U, ArrowDown: D, Space: ' ' };
+const keyOf = e => KEYS[e.code] || e.key;
 const GAMES = { snake: { make: Snake, pad: [[L, '←'], [U, '↑'], [D, '↓'], [R, '→']] }, blocks: { make: Blocks, pad: [[L, '←'], [U, '↻'], [D, '↓'], [R, '→'], [' ', '⤓']] }, race: { make: Race, pad: [[L, '←'], [U, '▲'], [D, '▼'], [R, '→']] } };
 const SAY = {
   vi: { title: 'Giải trí một chút', intro: 'Nghỉ tay với ba trò chơi, vẽ bằng khối như phần còn lại của trang.', snake: 'Rắn săn mồi', blocks: 'Xếp hình', race: 'Đua xe',
     score: 'Điểm', best: 'Kỷ lục', start: 'Bắt đầu', pause: 'Tạm dừng', resume: 'Chơi tiếp', again: 'Chơi lại', over: 'Kết thúc', after: 'Tiếp theo', lines: 'Hàng', level: 'Cấp', paused: 'Đang tạm dừng',
-    how: { snake: 'Dùng các phím mũi tên để đổi hướng. Ăn khối cam để dài ra, đừng chạm tường hay thân mình.', blocks: 'Mũi tên trái, phải để dời, lên để xoay, xuống để rơi nhanh, phím cách để thả hẳn.', race: 'Mũi tên trái, phải để lái, lên để tăng tốc, xuống để phanh. Tránh các xe phía trước.' },
+    how: { snake: 'Dùng phím mũi tên hoặc WASD để đổi hướng. Ăn khối cam để dài ra, đừng chạm tường hay thân mình.', blocks: 'Dùng phím mũi tên hoặc WASD: trái, phải để dời, lên để xoay, xuống để rơi nhanh. Phím cách để thả hẳn.', race: 'Dùng phím mũi tên hoặc WASD: trái, phải để lái, lên để tăng tốc, xuống để phanh. Tránh các xe phía trước.' },
     keys: 'Phím P để tạm dừng.', pad: { [L]: 'Trái', [R]: 'Phải', [U]: 'Lên', [D]: 'Xuống', ' ': 'Thả' } },
   en: { title: 'Take a break', intro: 'Three small games, drawn in blocks like the rest of the site.', snake: 'Snake', blocks: 'Falling blocks', race: 'Racing',
     score: 'Score', best: 'Best', start: 'Start', pause: 'Pause', resume: 'Resume', again: 'Play again', over: 'Game over', after: 'Next', lines: 'Lines', level: 'Level', paused: 'Paused',
-    how: { snake: 'Use the arrow keys to turn. Eat the orange block to grow, and avoid the walls and yourself.', blocks: 'Left and right arrows move, up rotates, down drops faster, space drops all the way.', race: 'Left and right arrows steer, up speeds up, down brakes. Avoid the cars ahead.' },
+    how: { snake: 'Use the arrow keys or WASD to turn. Eat the orange block to grow, and avoid the walls and yourself.', blocks: 'Use the arrow keys or WASD: left and right move, up rotates, down drops faster. Space drops all the way.', race: 'Use the arrow keys or WASD: left and right steer, up speeds up, down brakes. Avoid the cars ahead.' },
     keys: 'Press P to pause.', pad: { [L]: 'Left', [R]: 'Right', [U]: 'Up', [D]: 'Down', ' ': 'Drop' } }
 };
 
@@ -339,11 +342,12 @@ const Play = {
     this.cv.onclick = () => { if (this.state !== 'run') this.run(); };
     this.cv.onkeydown = e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'p' || e.key === 'P') { this.state === 'run' ? this.pause() : this.run(); return; }
-      if (this.state !== 'run') { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); this.run(); } return; }
-      if ([L, R, U, D, ' '].includes(e.key)) { e.preventDefault(); if (e.repeat && (e.key === ' ' || e.key === U)) return; this.game.press(e.key, true); }
+      const k = keyOf(e);
+      if (e.code === 'KeyP' || k === 'p' || k === 'P') { if (e.repeat) return; this.state === 'run' ? this.pause() : this.run(); return; }
+      if (this.state !== 'run') { if ((k === ' ' || k === 'Enter') && !e.repeat) { e.preventDefault(); this.run(); } return; }
+      if ([L, R, U, D, ' '].includes(k)) { e.preventDefault(); if (e.repeat && (k === ' ' || k === U)) return; this.game.press(k, true); }
     };
-    this.cv.onkeyup = e => this.game.press(e.key, false);
+    this.cv.onkeyup = e => this.game.press(keyOf(e), false);
     this.cv.onblur = () => this.pause();
     // vuốt trên màn hình cảm ứng
     let from = null;
