@@ -126,6 +126,13 @@ window.CONTENT = {
     }
   ],
 
+  // Khu giải trí và nút nhạc: đổi true thành false để ẩn.
+  // Thêm nhạc của bạn: đặt file cạnh trang rồi viết { name: "Tên bài", file: "nhac/bai-1.mp3" }.
+  // Trang công khai nên chỉ dùng nhạc bạn có quyền sử dụng.
+  games: true,
+  music: true,
+  songs: [],
+
   contact: {
     email: "phamhuy18082003@gmail.com",
     // Mã nhận góp ý thẳng từ trang. Lấy tại https://web3forms.com (nhập email, mã được gửi về mail).

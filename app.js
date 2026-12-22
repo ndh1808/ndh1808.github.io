@@ -16,7 +16,7 @@ const UI = {
     fail: e => `Nhiễu quá lớn, còn ${e} bit sai. Hãy giảm mức nhiễu.`,
     view: 'Xem dự án', talk: 'Hãy liên hệ với tôi', copy: 'Chép email', copied: 'Đã chép',
     cv: 'Tải CV', hello: 'Xin chào', thanks: 'Cảm ơn bạn', guest: 'Thử tên của bạn', go: 'Truyền', top: 'Lên đầu trang',
-    feedback: 'Góp ý', ask: 'Đóng góp ý kiến', askNote: 'Bạn thấy trang hay nghiên cứu của tôi cần sửa gì, hãy viết cho tôi. Thư sẽ được soạn sẵn trong ứng dụng mail của bạn, bạn chỉ cần bấm gửi.',
+    play: 'Giải trí', feedback: 'Góp ý', ask: 'Đóng góp ý kiến', askNote: 'Bạn thấy trang hay nghiên cứu của tôi cần sửa gì, hãy viết cho tôi. Thư sẽ được soạn sẵn trong ứng dụng mail của bạn, bạn chỉ cần bấm gửi.',
     who: 'Tên của bạn (không bắt buộc)', msg: 'Ý kiến của bạn', sendMail: 'Soạn thư góp ý', sendGmail: 'Soạn bằng Gmail', copyMsg: 'Chép nội dung',
     askDirect: 'Bạn thấy trang hay nghiên cứu của tôi cần sửa gì, hãy viết ngay tại đây. Ý kiến được chuyển tới email của tôi qua dịch vụ Web3Forms.',
     back: 'Email của bạn, nếu muốn tôi trả lời (không bắt buộc)', send: 'Gửi góp ý', sending: 'Đang gửi…', sent: 'Đã gửi. Cảm ơn bạn đã góp ý!',
@@ -37,7 +37,7 @@ const UI = {
     fail: e => `Too much noise, ${e} bits still wrong. Lower the noise level.`,
     view: 'View project', talk: 'Get in touch', copy: 'Copy email', copied: 'Copied',
     cv: 'Download CV', hello: 'Hello', thanks: 'Thank you', guest: 'Try your name', go: 'Send', top: 'Back to top',
-    feedback: 'Feedback', ask: 'Share your feedback', askNote: 'If something on this site or in my research could be better, write to me. Your email app opens with the message ready, and you only need to press send.',
+    play: 'Play', feedback: 'Feedback', ask: 'Share your feedback', askNote: 'If something on this site or in my research could be better, write to me. Your email app opens with the message ready, and you only need to press send.',
     who: 'Your name (optional)', msg: 'Your feedback', sendMail: 'Write the email', sendGmail: 'Write in Gmail', copyMsg: 'Copy message',
     askDirect: 'If something on this site or in my research could be better, tell me right here. Your message reaches my inbox through the Web3Forms service.',
     back: 'Your email, if you would like a reply (optional)', send: 'Send feedback', sending: 'Sending…', sent: 'Sent. Thank you for your feedback!',
@@ -206,6 +206,8 @@ function render() {
   if (has(C.publications)) parts.push(['pubs', `<section class="pubs" id="pubs"><h2>${u.pubs}</h2><ol>${C.publications.map(p => `
     <li><b>${url(p.link) ? `<a href="${url(p.link)}">${t(p.title)}</a>` : t(p.title)}</b><span>${t(p.where)}</span><time>${t(p.year)}</time></li>`).join('')}</ol></section>`]);
 
+  if (window.Play && C.games !== false) parts.push(['play', '<section class="play" id="play"></section>']);
+
   const mail = raw(k.email), real = mail && !blank(mail);
   const draft = $('say') ? [$('who').value, $('say').value, $('back') ? $('back').value : ''] : ['', '', ''];   // giữ chữ đang viết khi đổi ngôn ngữ
   if (real) parts.push(['feedback', `<section class="feedback" id="feedback"><h2>${u.ask}</h2><p class="hint">${k.formKey ? u.askDirect : u.askNote}</p>
@@ -219,6 +221,8 @@ function render() {
   $('main').innerHTML = parts.map(p => p[1]).join('');
   $('nav').innerHTML = [...parts.map(p => p[0]), 'contact'].map(id => `<a href="#${id}">${u[id]}</a>`).join('');
 
+  if ($('play')) Play.mount($('play'), lang);
+  if (window.Tune && C.music !== false) { if (!Tune.root) Tune.init(C.songs); Tune.speak(lang); }
   if (real) askForm(mail, draft, raw(k.formKey).trim());
   $('contact').innerHTML = `<div class="stage" data-kind="text" data-colors="#ffffff,#ff6a3d,#0a1c9e"></div><h2>${u.talk}</h2>
     ${mail ? (real ? `<a class="mail" href="mailto:${esc(mail)}">${esc(mail)}</a>` : `<p class="mail">${t(mail)}</p>`) : ''}
@@ -422,7 +426,7 @@ function setLang(l) {
   if (l === lang) return;
   lang = l; try { localStorage.setItem('lang', l); } catch {}
   const swap = () => { render(); layout(); };
-  document.startViewTransition && !still.matches ? document.startViewTransition(swap) : swap();
+  document.startViewTransition && !still.matches ? document.startViewTransition(swap).ready.catch(() => {}) : swap();
 }
 $('lang-vi').onclick = () => setLang('vi');
 $('lang-en').onclick = () => setLang('en');
