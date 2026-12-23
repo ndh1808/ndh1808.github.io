@@ -233,7 +233,8 @@ window.World = class {
     }
   }
   replay(from = .3) { this.intro = Math.min(this.intro, from); this.wake(); }
-  point(x, y, touch) { this.sx = x - this.W / 2; this.sy = y - this.H / 2; this.touch = touch; this.seen = performance.now(); }
+  // Chuột có thể đi vào trước khi khung vẽ biết kích thước: bỏ qua, nếu không góc xoay thành NaN và hình 3D biến mất
+  point(x, y, touch) { if (!this.W) return; this.sx = x - this.W / 2; this.sy = y - this.H / 2; this.touch = touch; this.seen = performance.now(); }
   leave() { this.seen = -1e9; }
 
   static turn(rx, ry) {
