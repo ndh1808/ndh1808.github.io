@@ -120,7 +120,7 @@ void main(){
     qa.y+=(1.-in_)*(h-.5)*res.y*.5;
     if(shade>.5){ qa.xy+=qa.z*vec2(.6,.85); qa.z=-1.; }   /* bóng nằm trên mặt phẳng tên */
     qa=RA*qa+CA.xyz;
-    ca=mix(mix(vec3(.25,.36,1.),vec3(1.),s.z),vec3(1.,.415,.24),s.w);
+    ca=mix(mix(vec3(.36,.53,.68),vec3(1.),s.z),vec3(.93,.663,.541),s.w);
   } else {
     qa=RA*((local(a,MA)+vec3(p.xy,p.z-.5)*a.w)*CA.w)+CA.xyz; ca=mix(A0,A1,ta);
   }
@@ -291,7 +291,7 @@ window.World = class {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.live); gl.bufferSubData(gl.ARRAY_BUFFER, 0, now);
     }
     this.bind(hero ? { ...A, buf: B.buf } : A, 'A', s, 5); this.bind(B, 'B', s, 7);
-    if (hero) gl.uniform3f(U.A2, .02, .07, .62);
+    if (hero) gl.uniform3f(U.A2, .13, .23, .33);
     if (live) [this.px, this.py] = this.plane(this.sx, this.sy);
     gl.uniform2f(U.res, W, H); gl.uniform4f(U.u, s, this.intro, k, this.cell);
     gl.uniform1f(U.D, this.D); gl.uniform1f(U.hero, hero ? 1 : 0);

@@ -123,8 +123,8 @@ function fillWords(p) {
 }
 // Chỗ đứng của hình 3D trong từng phần
 const split = (kind, colors, body) => `<div class="split"><div>${body}</div><div class="stage" data-kind="${kind}" data-colors="${colors}"></div></div>`;
-const ON_LIGHT = '#0b2bff,#ff6a3d,#0a0d2c';
-const PROJECT = ['#ffffff,#0a0d2c,#8f2a0c', '#0b2bff,#ff6a3d,#0a0d2c', '#ffffff,#ff6a3d,#2a3cc4'];
+const ON_LIGHT = '#3d6488,#eda98a,#22303f';
+const PROJECT = ['#ffffff,#22303f,#935541', '#3d6488,#eda98a,#22303f', '#ffffff,#eda98a,#4f7596'];
 // Góp ý: có formKey thì gửi thẳng qua Web3Forms, không thì soạn sẵn thư để người xem tự bấm gửi
 function askForm(mail, draft, key) {
   const u = UI[lang], who = $('who'), say = $('say'), tell = s => $('said').textContent = s;
@@ -182,20 +182,20 @@ const SHEET = `
 :host{display:block;container-type:inline-size}
 .page{padding:clamp(24px,6.5cqi,72px);font:400 16px/1.55 Archivo,"Segoe UI",system-ui,sans-serif;color:#14172e}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}
-a:focus-visible{outline:3px solid #0b2bff;outline-offset:3px}
-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 40px;padding-bottom:22px;border-bottom:3px solid #0b2bff}
+a:focus-visible{outline:3px solid #3d6488;outline-offset:3px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 40px;padding-bottom:22px;border-bottom:3px solid #3d6488}
 h1{font-size:clamp(30px,5cqi,46px);font-weight:800;font-stretch:112%;line-height:1.1;letter-spacing:-.02em}
-.role{margin-top:8px;font-size:18px;font-weight:600;color:#0b2bff}
+.role{margin-top:8px;font-size:18px;font-weight:600;color:#3d6488}
 .contact{text-align:right}
 section{margin-top:32px}
-h2{margin-bottom:12px;font-size:21px;font-weight:750;line-height:1.3;color:#0b2bff}
+h2{margin-bottom:12px;font-size:21px;font-weight:750;line-height:1.3;color:#3d6488}
 .row{display:grid;grid-template-columns:210px minmax(0,1fr);gap:2px 28px}
 .row+.row{margin-top:18px}
 .row>:first-child,.at{color:#525873}
 .row>:first-child{font-variant-numeric:tabular-nums}
 h3{font-size:17px;font-weight:700;line-height:1.4}
 ul{margin-top:4px;padding-left:20px}
-li::marker{color:#0b2bff}
+li::marker{color:#3d6488}
 .skills .row+.row{margin-top:10px}
 .skills .row>:first-child{color:inherit;font-weight:650}
 @container (max-width:640px){.row{grid-template-columns:minmax(0,1fr)}.contact{text-align:left}}`;
@@ -285,7 +285,7 @@ function render() {
     document.querySelectorAll('[data-order]').forEach(b => b.onclick = () => { mode(plain(jobs.items[b.dataset.order].title)); $('who').focus({ preventScroll: true }); });
     document.querySelectorAll('#nav a[href="#feedback"]').forEach(b => b.onclick = () => mode(''));
   }
-  $('contact').innerHTML = `<div class="stage" data-kind="text" data-colors="#ffffff,#ff6a3d,#0a1c9e"></div><h2>${u.talk}</h2>
+  $('contact').innerHTML = `<div class="stage" data-kind="text" data-colors="#ffffff,#eda98a,#2b4a68"></div><h2>${u.talk}</h2>
     ${mail ? (real ? `<a class="mail" href="mailto:${esc(mail)}">${esc(mail)}</a>` : `<p class="mail">${t(mail)}</p>`) : ''}
     <div class="acts">${real ? `<button type="button" id="copy">${u.copy}</button>` : ''}
     ${paper ? `<a href="#cv">${u.seeCv}</a>` : pdf ? `<a href="${pdf}" download>${u.pdf}</a>` : ''}
@@ -447,7 +447,7 @@ function draw() {
   ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
   if (G) return G.set(L, bits);
   for (const pass of [0, 1, 2]) {
-    ctx.fillStyle = ['#5a70ff', '#ffffff', '#ff6a3d'][pass];
+    ctx.fillStyle = ['#7d9fba', '#ffffff', '#eda98a'][pass];
     for (let i = 0; i < K; i++) {
       const hard = L[i] < 0 ? 1 : 0, kind = hard !== bits[i] ? 2 : hard;
       if (kind !== pass) continue;

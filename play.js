@@ -186,7 +186,7 @@ const Tune = {
 };
 
 /* ==================== TRÒ CHƠI ==================== */
-const W = 480, H = 520, INK = '#10154a', COL = ['#ff6a3d', '#ffffff', '#5f78ff', '#cdd7ff', '#ffb199', '#2f4bff', '#ffd166'];
+const W = 480, H = 520, INK = '#1b2733', COL = ['#eda98a', '#ffffff', '#8fb0c9', '#dde8ee', '#f3c3ae', '#6d95b5', '#ead59b'];
 const shade = (h, k) => { const n = parseInt(h.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => v * k | 0)})`; };
 // Một khối vuông có cạnh phải và cạnh dưới; vẽ theo thứ tự trên xuống, trái sang phải thì các khối che nhau đúng
 function cube(g, x, y, s, col, d = 7) {
@@ -222,10 +222,10 @@ class Snake {
   }
   draw(g) {
     const s = 26, ox = 16, oy = 10; board(g, ox, oy, this.c, this.r, s);
-    const all = [...this.body.map((b, i) => [...b, i ? (i % 2 ? '#cdd7ff' : '#ffffff') : '#5f78ff', i]), [...this.food, '#ff6a3d', -1]].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    const all = [...this.body.map((b, i) => [...b, i ? (i % 2 ? '#dde8ee' : '#ffffff') : '#8fb0c9', i]), [...this.food, '#eda98a', -1]].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
     for (const [x, y, col, i] of all) {
       cube(g, ox + x * s, oy + y * s, s, col);
-      if (i === 0) { g.fillStyle = '#0a0d2c'; const [dx, dy] = this.dir, cx = ox + x * s + 12, cy = oy + y * s + 12; for (const k of [-5, 5]) g.fillRect(cx + dx * 5 + dy * k - 2, cy + dy * 5 + dx * k - 2, 5, 5); }
+      if (i === 0) { g.fillStyle = '#22303f'; const [dx, dy] = this.dir, cx = ox + x * s + 12, cy = oy + y * s + 12; for (const k of [-5, 5]) g.fillRect(cx + dx * 5 + dy * k - 2, cy + dy * 5 + dx * k - 2, 5, 5); }
     }
   }
 }
@@ -292,21 +292,21 @@ class Race {
     g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(l - 3 * k, y - 3 * k, w + 10 * k, 8 * k);
     quad(shade(col, .78), [l, t], [r, t], [r - w * .08 + side, t - up * .7], [l + w * .08 + side, t - up * .7]);
     quad(shade(col, .5), [l + w * .18 + side * .5, t - up * .35], [r - w * .18 + side * .5, t - up * .35], [r - w * .26 + side + sk, t - up * 1.5], [l + w * .26 + side + sk, t - up * 1.5]);
-    quad('#0a0d2c', [l + w * .24 + side * .5, t - up * .45], [r - w * .24 + side * .5, t - up * .45], [r - w * .3 + side + sk, t - up * 1.3], [l + w * .3 + side + sk, t - up * 1.3]);
-    g.fillStyle = col; g.fillRect(l, t, w, h * .72); g.fillStyle = '#0a0d2c'; g.fillRect(l + w * .06, y - h * .3, w * .2, h * .3); g.fillRect(r - w * .26, y - h * .3, w * .2, h * .3); g.fillRect(l + w * .3, t + h * .4, w * .4, h * .2);
-    g.fillStyle = '#ff2f1f'; g.fillRect(l + w * .05, t + h * .14, w * .17, h * .18); g.fillRect(r - w * .22, t + h * .14, w * .17, h * .18);
+    quad('#22303f', [l + w * .24 + side * .5, t - up * .45], [r - w * .24 + side * .5, t - up * .45], [r - w * .3 + side + sk, t - up * 1.3], [l + w * .3 + side + sk, t - up * 1.3]);
+    g.fillStyle = col; g.fillRect(l, t, w, h * .72); g.fillStyle = '#22303f'; g.fillRect(l + w * .06, y - h * .3, w * .2, h * .3); g.fillRect(r - w * .26, y - h * .3, w * .2, h * .3); g.fillRect(l + w * .3, t + h * .4, w * .4, h * .2);
+    g.fillStyle = '#c9604f'; g.fillRect(l + w * .05, t + h * .14, w * .17, h * .18); g.fillRect(r - w * .22, t + h * .14, w * .17, h * .18);
   }
   draw(g) {
-    g.fillStyle = '#0b2bff'; g.fillRect(0, 0, W, SKY); g.fillStyle = '#ff6a3d'; g.fillRect(W / 2 - 50 - this.bend * 60, SKY - 78, 100, 78);
-    for (let i = 0; i < 16; i++) { const h = 18 + (i * 37 % 46), x = ((i * 40 - this.bend * 90) % 640 + 640) % 640 - 80; g.fillStyle = i % 2 ? '#0719a0' : '#0a0d2c'; g.fillRect(x, SKY - h, 42, h); }
+    g.fillStyle = '#3d6488'; g.fillRect(0, 0, W, SKY); g.fillStyle = '#eda98a'; g.fillRect(W / 2 - 50 - this.bend * 60, SKY - 78, 100, 78);
+    for (let i = 0; i < 16; i++) { const h = 18 + (i * 37 % 46), x = ((i * 40 - this.bend * 90) % 640 + 640) % 640 - 80; g.fillStyle = i % 2 ? '#2b4a68' : '#22303f'; g.fillRect(x, SKY - h, 42, h); }
     for (let y = SKY; y < H; y += 3) {
       const z = 280 / (y + 1.5 - SKY), on = Math.floor((z + this.dist) / .6) & 1, w = 190 / z, m = this.mid(z);
-      g.fillStyle = on ? '#cdd7ff' : '#b4c2ff'; g.fillRect(0, y, W, 4);
-      g.fillStyle = on ? '#ff6a3d' : '#fff'; g.fillRect(m - w * 1.1, y, w * 2.2, 4); g.fillStyle = on ? '#1a2060' : '#161b54'; g.fillRect(m - w, y, w * 2, 4);
+      g.fillStyle = on ? '#dde8ee' : '#d0dee7'; g.fillRect(0, y, W, 4);
+      g.fillStyle = on ? '#eda98a' : '#fff'; g.fillRect(m - w * 1.1, y, w * 2.2, 4); g.fillStyle = on ? '#3a4b5c' : '#344454'; g.fillRect(m - w, y, w * 2, 4);
       if (on) { g.fillStyle = '#fff'; for (const l of [-.31, .31]) g.fillRect(m + l * w - w * .012, y, Math.max(1, w * .024), 4); }
     }
     const all = [...this.cars.map(c => [c.z, c]), [1, null]].sort((a, b) => b[0] - a[0]);
-    for (const [z, c] of all) c ? this.car(g, c.x, z, c.col) : this.car(g, this.x, 1, '#ff6a3d', this.lean);
+    for (const [z, c] of all) c ? this.car(g, c.x, z, c.col) : this.car(g, this.x, 1, '#eda98a', this.lean);
     g.fillStyle = '#fff'; g.font = '700 18px Archivo,"Segoe UI",sans-serif'; g.textAlign = 'right'; g.fillText(`${this.v * 28 | 0} km/h`, W - 16, 30);
   }
 }
@@ -483,10 +483,10 @@ const Play = {
     const b = this.cv.clientWidth; if (!b) return;
     const w = Math.round(b * Math.min(2, devicePixelRatio || 1)), h = Math.round(w * H / W);
     if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; }
-    const g = this.g, u = SAY[this.lang]; g.setTransform(w / W, 0, 0, w / W, 0, 0); g.fillStyle = '#0a0d2c'; g.fillRect(0, 0, W, H);
+    const g = this.g, u = SAY[this.lang]; g.setTransform(w / W, 0, 0, w / W, 0, 0); g.fillStyle = '#22303f'; g.fillRect(0, 0, W, H);
     this.game.draw(g, u);
     if (this.state === 'run') return;
-    g.fillStyle = 'rgba(10,13,44,.72)'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '800 44px Archivo,"Segoe UI",sans-serif';
+    g.fillStyle = 'rgba(34,48,63,.72)'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '800 44px Archivo,"Segoe UI",sans-serif';
     g.fillText({ ready: u[this.id], pause: u.paused, over: u.over }[this.state], W / 2, H / 2 - 6); g.font = '600 20px Archivo,"Segoe UI",sans-serif';
     g.fillText(this.state === 'over' ? `${u.score} ${this.game.score}` : { ready: u.start, pause: u.resume }[this.state], W / 2, H / 2 + 32);
   }
