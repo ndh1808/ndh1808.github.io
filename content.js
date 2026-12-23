@@ -165,6 +165,7 @@ window.CONTENT = {
   // Trang công khai nên chỉ dùng nhạc bạn có quyền sử dụng.
   games: true,
   music: true,
+  mascot: true,         // cầu thủ số 10 ở góc màn hình
   songs: [],
 
   // Bảng xếp hạng chung: địa chỉ Firebase Realtime Database. Để trống thì bảng chỉ lưu trên từng máy.
