@@ -501,8 +501,6 @@ if (!still.matches) {
   };
   const aim = (a, b) => { gx = a; gy = b; if (!id) id = requestAnimationFrame(turn); };
   addEventListener('pointermove', e => { if (e.pointerType !== 'touch') aim(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true });
-  // Màn hình cảm ứng không có chuột: nghiêng nhẹ theo cuộn trang
-  if (matchMedia('(hover: none)').matches) addEventListener('scroll', () => aim(Math.sin(scrollY / 420), Math.cos(scrollY / 560) * .6), { passive: true });
 }
 
 render();

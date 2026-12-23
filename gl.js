@@ -192,7 +192,7 @@ window.World = class {
     gl.vertexAttribPointer(i, size, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(i, div);
   }
   size() {
-    const { gl, canvas } = this, W = canvas.clientWidth, H = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, this.maxDpr || 1.75);
+    const { gl, canvas } = this, W = canvas.clientWidth, H = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, this.maxDpr || (World.soft ? 1.4 : 1.75));
     if (!W || !H) return;
     this.W = W; this.H = H; this.D = Math.max(W, H) * 1.05;
     canvas.width = W * dpr; canvas.height = H * dpr; gl.viewport(0, 0, canvas.width, canvas.height);
@@ -312,11 +312,12 @@ window.World = class {
     if (this.intro < 1 || dt > .3 || !document.hasFocus()) { this.sum = this.count = 0; return; }
     this.sum += dt;
     if (++this.count < 50) return;
-    const slow = this.sum / this.count > .04; this.sum = this.count = 0;
+    const each = this.sum / this.count, slow = each > (World.soft && !this.maxDpr ? .024 : .04); this.sum = this.count = 0;
     if (!slow) return;
     if (!this.plain) { this.plain = true; return; }
     if (this.maxDpr) return this.quit();
     this.maxDpr = 1; this.size();
   }
 };
+World.soft = matchMedia('(pointer: coarse)').matches;   // điện thoại: ưu tiên mượt hơn nét
 }

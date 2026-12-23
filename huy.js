@@ -3,10 +3,12 @@
    Tắt: đặt mascot: false trong content.js */
 {
 'use strict';
+const LITE = matchMedia('(pointer: coarse)').matches;   // điện thoại, máy tính bảng: bớt bước tính
 const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
 const FS = `#version 300 es
 precision highp float;
+${LITE ? '#define STEPS 44\n#define EPS .003\n#define SHADE 6' : '#define STEPS 72\n#define EPS .0016\n#define SHADE 14'}
 out vec4 o;
 uniform vec2 R, G;              /* cỡ khung; hướng mắt so với đầu */
 uniform vec4 H;                 /* đầu: xoay ngang, ngẩng, nghiêng; độ mở mắt */
@@ -70,6 +72,8 @@ vec2 head(vec3 q){
 vec2 map(vec3 p){
   vec2 r = vec2(1e3, 0.);
   vec3 b = toBody(p); float br = S.z; vec3 m = vec3(abs(b.x), b.yz);
+  /* Chia vùng: phần cơ thể ở xa chỉ trả về khoảng cách an toàn, khỏi tính chi tiết */
+  if (p.y < .76) r.x = .9 - p.y; else {
   /* thân áo */
   float w = mix(.27, .375, smoothstep(1.15, 1.95, b.y));
   float t = rb(b - vec3(0., 1.62, 0.), vec3(w, .44, .2 + br * .9), .17);
@@ -80,43 +84,56 @@ vec2 map(vec3 p){
   /* tay trái buông, tay phải theo E và W */
   vec3 ls = vec3(-.44, 1.92 + br, 0.), le = vec3(-.57, 1.52, -.03), lh = vec3(-.56, 1.16, .1);
   vec3 rs = vec3(.44, 1.92 + br, 0.);
+  float arm, ar;
+  if (b.x > -.16) r = u(r, b.x + .3, 0.); else {
   r = u(r, smin(cap(b, ls, mix(ls, le, .72), .135), cap(b, mix(ls, le, .5), mix(ls, le, .78), .125), .05), 5.);
-  r = u(r, smin(cap(b, rs, mix(rs, E, .72), .135), cap(b, mix(rs, E, .5), mix(rs, E, .78), .125), .05), 5.);
-  float arm = smin(cap(b, ls, le, .083), cap(b, le, lh, .073), .05);
+  arm = smin(cap(b, ls, le, .083), cap(b, le, lh, .073), .05);
+  float hl = length(b - lh);
+  if (hl > .42) arm = min(arm, hl - .27); else {
   arm = smin(arm, el(b - lh - vec3(0., -.05, .01), vec3(.058, .085, .078)), .04);
   for (int i = 0; i < 4; i++) { float k = float(i) - 1.5; arm = smin(arm, cap(b, lh + vec3(.005, -.1, .012 + k * .036), lh + vec3(.03, -.215 + abs(k - .2) * .014, .03 + k * .036), .02), .016); }
   arm = smin(arm, cap(b, lh + vec3(.02, -.03, .07), lh + vec3(.045, -.12, .12), .021), .025);
-  float ar = smin(cap(b, rs, E, .083), cap(b, E, W, .073), .05);
+  } r = u(r, arm, 1.); }
+  if (b.x < .16) r = u(r, .3 - b.x, 0.); else {
+  r = u(r, smin(cap(b, rs, mix(rs, E, .72), .135), cap(b, mix(rs, E, .5), mix(rs, E, .78), .125), .05), 5.);
+  ar = smin(cap(b, rs, E, .083), cap(b, E, W, .073), .05);
+  float hr = length(b - W); if (hr > .42) ar = min(ar, hr - .28); else {
   vec3 dir = normalize(W - E), hp = b - W - dir * .09; ar = smin(ar, length(hp) - .082, .04);
   float up = smoothstep(1.3, 1.9, W.y), fan = mix(.036, .058, up); vec3 sd = normalize(mix(vec3(0., 0., -1.), normalize(cross(dir, vec3(0., 0., 1.))), up));
   for (int i = 0; i < 4; i++) { float k = float(i) - 1.5; ar = smin(ar, cap(b, W + dir * .12 + sd * k * .038, W + dir * (.235 - abs(k - .2) * .018) + sd * k * fan, .021), .018); }
   ar = smin(ar, cap(b, W + dir * .06 + sd * .06, W + dir * .14 + sd * .125, .022), .025);
-  r = u(r, min(arm, ar), 1.);
+  } r = u(r, ar, 1.); }
+  }
   /* quần, chân, tất, giày */
+  if (p.y > 1.5) r = u(r, p.y - 1.36, 0.); else {
   vec3 g = p; g.x -= S.w * smoothstep(.1, 1.5, p.y); m = vec3(abs(g.x), g.yz);
   float sh = smin(rb(g - vec3(0., 1.16, 0.), vec3(.3, .17, .2), .13), cap(m, vec3(.165, 1.08, 0.), vec3(.19, .82, .01), .165), .08);
   sh = max(sh, .77 - g.y); r = u(r, sh, 7.);
   r = u(r, cap(m, vec3(.18, .9, 0.), vec3(.185, .45, .0), .1), 1.);
   r = u(r, smin(cap(m, vec3(.185, .5, -.01), vec3(.185, .2, -.02), .103), cap(m, vec3(.185, .42, -.04), vec3(.185, .36, -.04), .1), .05), 8.);
+  if (p.y > .42) r = u(r, p.y - .29, 0.); else {
   vec3 bt = m - vec3(.2, .085, .08); bt.xz = rot(-.18) * bt.xz;
   float boot = smin(el(bt, vec3(.105, .095, .225)), el(m - vec3(.187, .14, -.05), vec3(.105, .12, .12)), .06);
-  r = u(r, max(boot, .012 - p.y), 9.);
+  r = u(r, max(boot, .012 - p.y), 9.); } }
   r = u(r, length(p - B) - .19, 10.);
   float away = length(p - vec3(S.w, 2.68, 0.)) - .82;
   if (away < .12) { vec2 hd = head(toHead(p)); r = u(r, hd.x * .85, hd.y); } else r = u(r, away, 0.);
   return r;
 }
 vec3 nor(vec3 p){ vec2 e = vec2(1., -1.) * .0022; return normalize(e.xyy * map(p + e.xyy).x + e.yyx * map(p + e.yyx).x + e.yxy * map(p + e.yxy).x + e.xxx * map(p + e.xxx).x); }
-float shadow(vec3 p, vec3 l){ float s = 1., t = .04; for (int i = 0; i < 14; i++) { float d = map(p + l * t).x; s = min(s, 9. * d / t); t += clamp(d, .03, .2); if (s < .02 || t > 1.6) break; } return clamp(s, 0., 1.); }
+float shadow(vec3 p, vec3 l){ float s = 1., t = .04; for (int i = 0; i < SHADE; i++) { float d = map(p + l * t).x; s = min(s, 9. * d / t); t += clamp(d, .03 + .42 / float(SHADE) - .03, .26); if (s < .02 || t > 1.6) break; } return clamp(s, 0., 1.); }
 
 void main(){
   vec2 uv = (gl_FragCoord.xy * 2. - R) / R.y;
   vec3 ro = vec3(0.09, 1.86, 13.), rd = normalize(vec3(uv * 1.82 + vec2(0., -.17), -13.));
-  float t = 11.6; vec2 h; bool hit = false;
-  for (int i = 0; i < 72; i++) {
+  float t = 12.1; vec2 h; bool hit = false;
+  /* Phần nền chắc chắn không chạm người thì khỏi dò */
+  vec2 f = (ro + rd * 12.95).xy; f.x -= .02;
+  bool near = f.y > 1.98 ? abs(f.x) < (W.y > 1.4 ? 1.3 : .72) : f.x > -.86 && f.x < (W.y > 1.4 ? 1.3 : .92);
+  for (int i = 0; near && f.y > -.12 && f.y < 3.5 && i < STEPS; i++) {
     h = map(ro + rd * t);
-    if (h.x < .0016) { hit = true; break; }
-    t += h.x * .92; if (t > 14.6) break;
+    if (h.x < EPS) { hit = true; break; }
+    t += h.x * .92; if (t > 13.9) break;
   }
   if (!hit) {                                   /* bóng đổ dưới chân */
     float k = -ro.y / rd.y; vec3 g = ro + rd * k; float a = 0.;
@@ -211,7 +228,7 @@ const start = () => {
   // Lò xo tắt dần tới hạn: tăng tốc và giảm tốc mềm như cơ thể người
   const spring = v => ({ v, s: 0, to(target, w, dt) { const f = Math.exp(-w * dt), d = this.v - target, j = (this.s + w * d) * dt; this.s = (this.s - w * j) * f; this.v = target + (d + j) * f; return this.v; } });
   const ey = spring(-.25), ep = spring(.05), hy = spring(-.2), hp = spring(.03), hr = spring(0), vy = spring(-.08), smile = spring(.36), brow = spring(0), lean = spring(0), arm = spring(0);
-  let ax = -.3, ay = .06, seen = -1e4, wander = 0, blinkAt = 1500, blinkT = -1, stance = 0, stanceAt = 0, hello = -1e4, turn = 0, hush = 0, last = 0, clock = 0, raf = 0, prev = 0, slow = 0, fine = 1, gap = 24;
+  let ax = -.3, ay = .06, seen = -1e4, wander = 0, blinkAt = 1500, blinkT = -1, stance = 0, stanceAt = 0, hello = -1e4, turn = 0, hush = 0, last = 0, clock = 0, raf = 0, prev = 0, slow = 0, fine = 1, gap = 24, hold = 0, away = false;
 
   const aim = e => {
     const b = cv.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height * .24), nx = clamp(Math.atan2(dx, 420), -1.05, 1.05), ny = clamp(-Math.atan2(dy, 520), -.6, .55);
@@ -219,6 +236,7 @@ const start = () => {
     ax = nx; ay = ny; seen = clock; if (calm.matches) frame(performance.now(), true);
   };
   addEventListener('pointermove', aim, { passive: true }); addEventListener('pointerdown', aim, { passive: true });
+  if (LITE) addEventListener('scroll', () => { hold = performance.now() + 140; }, { passive: true });
   pal.onclick = () => {
     const say = SAY[document.documentElement.lang] || SAY.vi; bubble.textContent = say[turn++ % say.length]; bubble.hidden = false; hello = clock;
     clearTimeout(hush); hush = setTimeout(() => { bubble.hidden = true; }, 3800);
@@ -230,11 +248,14 @@ const start = () => {
       // Máy yếu: khung hình thưa liên tục thì giảm độ nét, rồi giảm nhịp vẽ
       const lag = now - prev; prev = now; if (lag < 400) slow = slow * .96 + lag * .04;
       if (slow > 42 && fine > .5) { fine -= .25; gap += 13; slow = 20; }
-      if (now - last < gap || document.hidden) return;
+      // Đang cuộn trên điện thoại thì Huy đứng yên, dành sức cho trang
+      // Trên điện thoại, lúc chỉ đứng thở thì vẽ thưa hơn để đỡ nóng máy
+      const rest = LITE && blinkT < 0 && Math.abs(hy.s) + Math.abs(hp.s) + Math.abs(arm.s) < .02 && clock - hello > 3800 && !document.querySelector('.tune.on');
+      if (now - last < (rest ? 62 : gap) || document.hidden || now < hold || away) return;
     }
     const dt = clamp((now - last) / 1000, .001, .1); last = now; clock += dt * 1000;
     const r = cv.getBoundingClientRect(); if (!r.width || r.bottom < 0) return;
-    const k = fine * Math.min(2, Math.max(1.5, devicePixelRatio || 1)) * r.width / cv.clientWidth, w = Math.min(900, Math.round(cv.clientWidth * k)), h = Math.round(w * cv.clientHeight / cv.clientWidth);
+    const k = fine * Math.min(2, Math.max(1.5, devicePixelRatio || 1)) * (LITE ? .92 : 1) * r.width / cv.clientWidth, w = Math.min(900, Math.round(cv.clientWidth * k)), h = Math.round(w * cv.clientHeight / cv.clientWidth);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
     // Chuột đứng yên lâu thì tự nhìn quanh, thỉnh thoảng nhìn thẳng người xem
     if (clock - seen > 5000 && clock > wander) { wander = clock + rnd(1600, 4200); if (Math.random() < .45) { ax = rnd(-.12, .05); ay = 0; } else { ax = rnd(-.8, .35); ay = rnd(-.22, .28); } }
@@ -261,6 +282,12 @@ const start = () => {
   // Đứng trên nút nhạc; nếu trang tắt nhạc thì đứng thẳng ở góc
   const home = document.querySelector('.tune');
   if (home) home.prepend(box); else { box.classList.add('alone'); document.body.append(box); }
+  // Màn hình nhỏ: ở đầu trang Huy che mất nút bấm, nên chờ người xem cuộn qua mới bước ra
+  const top = document.querySelector('.hero'), small = matchMedia('(max-width: 820px)');
+  if (top && window.IntersectionObserver) {
+    let over = false; const place = () => { away = over && small.matches; box.classList.toggle('away', away); };
+    new IntersectionObserver(es => { over = es[es.length - 1].intersectionRatio > .3; place(); }, { threshold: [0, .3, .6] }).observe(top); small.addEventListener('change', place);
+  }
   if (calm.matches) frame(performance.now(), true); else raf = requestAnimationFrame(frame);
 };
 if ((window.CONTENT || {}).mascot !== false) start();
