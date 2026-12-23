@@ -45,6 +45,8 @@ input::placeholder{color:#fff;opacity:.8}
 
 /* Ba lớp: nền màu của từng phần (0), khối 3D (1), chữ (2) */
 #gl{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+/* Điện thoại: 100lvh để thanh địa chỉ ẩn hiện không làm lớp hình đổi kích thước */
+#gl.ride{position:absolute;inset:0 0 auto;height:140vh;height:140lvh;will-change:transform}
 .hero,section,footer{position:relative}
 .hero::before,section::before,footer::before{content:"";position:absolute;inset:0;z-index:0;background:var(--bg,var(--paper))}
 .hero>*,footer>*,section>:not(.sr){position:relative;z-index:2}
@@ -270,6 +272,7 @@ mark{background:none;color:inherit;border-bottom:2px dashed currentColor}
   .offers article:nth-child(n){--t:34px}
   .about .more:has(img)>:not(.photo),.about .more:has(img)>.photo{grid-column:1;grid-row:auto}
   .about .photo{order:-1}
+  footer .end{padding-right:84px}
   .arcade{grid-template-columns:minmax(0,1fr)}
   .arcade .screen{max-width:min(440px,calc(100% - 10px))}
   .arcade .side{display:contents}

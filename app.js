@@ -462,7 +462,7 @@ function jamAt(e) {
   if (still.matches || !link || state !== 'ok') return;
   const b = cv.getBoundingClientRect();
   let x = e.clientX - b.left, y = e.clientY - b.top;
-  if (G) { const p = G.plane(e.clientX - G.W / 2, e.clientY - G.H / 2); x = p[0] + b.width / 2; y = p[1] + b.height / 2; }
+  if (G) { const p = G.plane(e.clientX - G.W / 2, e.clientY - G.T - G.H / 2); x = p[0] + b.width / 2; y = p[1] + b.height / 2; }
   x = (x - ox) / cell; y = (y - oy) / cell;
   const from = last || [x, y], n = Math.max(1, Math.ceil(Math.hypot(x - from[0], y - from[1]) / 3)), rad = Math.max(4, rows * .085);
   for (let k = 1; k <= n; k++) {

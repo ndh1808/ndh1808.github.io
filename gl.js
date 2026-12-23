@@ -145,6 +145,7 @@ void main(){
 const FS = `#version 300 es
 precision mediump float; uniform mediump float shade; in vec3 col; out vec4 f; void main(){f=shade>.5?vec4(0.,.004,.03,1.)*vec4(.2):vec4(col,1.);}`;
 
+const RIDE = 1.4;   // chiều cao lớp hình so với màn hình khi cuộn cùng trang
 window.World = class {
   static create(onLost) {
     const c = document.createElement('canvas');
@@ -154,12 +155,13 @@ window.World = class {
     try {
       const f = new World(c, gl); f.onLost = onLost;
       c.addEventListener('webglcontextlost', () => f.quit());
+      if (World.soft) c.className = 'ride';
       document.body.append(c); document.documentElement.classList.add('gl');
       return f;
     } catch (e) { console.warn(e); return null; }
   }
   constructor(canvas, gl) {
-    Object.assign(this, { canvas, gl, intro: 0, tx: 0, ty: 0, hx: .5, hy: -.5, lift: 0, push: 0, px: 0, py: 0, sx: 0, sy: 0, seen: -1e9, touch: false, n: 0, raf: 0, list: [], C: [0, 0, 0] });
+    Object.assign(this, { canvas, gl, intro: 0, T: 0, tick: 0, tx: 0, ty: 0, hx: .5, hy: -.5, lift: 0, push: 0, px: 0, py: 0, sx: 0, sy: 0, seen: -1e9, touch: false, n: 0, raf: 0, list: [], C: [0, 0, 0] });
     const P = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
       const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(P, s);
@@ -194,7 +196,7 @@ window.World = class {
   size() {
     const { gl, canvas } = this, W = canvas.clientWidth, H = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, this.maxDpr || (World.soft ? 1.4 : 1.75));
     if (!W || !H) return;
-    this.W = W; this.H = H; this.D = Math.max(W, H) * 1.05;
+    this.W = W; this.H = H; this.VH = World.soft ? H / RIDE : H; this.D = Math.max(W, this.VH) * 1.05;
     canvas.width = W * dpr; canvas.height = H * dpr; gl.viewport(0, 0, canvas.width, canvas.height);
   }
 
@@ -234,7 +236,7 @@ window.World = class {
   }
   replay(from = .3) { this.intro = Math.min(this.intro, from); this.wake(); }
   // Chuột có thể đi vào trước khi khung vẽ biết kích thước: bỏ qua, nếu không góc xoay thành NaN và hình 3D biến mất
-  point(x, y, touch) { if (!this.W) return; this.sx = x - this.W / 2; this.sy = y - this.H / 2; this.touch = touch; this.seen = performance.now(); }
+  point(x, y, touch) { if (!this.W) return; this.sx = x - this.W / 2; this.sy = y - this.T - this.H / 2; this.touch = touch; this.seen = performance.now(); }
   leave() { this.seen = -1e9; }
 
   static turn(rx, ry) {
@@ -248,6 +250,13 @@ window.World = class {
     return [dot(o, 0) + t * dot(d, 0), dot(o, 3) + t * dot(d, 3)];
   }
 
+  // Điện thoại: lớp hình là một phần của trang, cao hơn màn hình một chút. Mỗi lần vẽ thì dời tới chỗ đang xem,
+  // giữa hai lần vẽ trình duyệt tự cuộn nó cùng chữ, nên hình không bị trôi so với trang.
+  ride() {
+    if (!World.soft) return;
+    const y = scrollY, top = Math.max(0, Math.min(y - (this.H - this.VH) / 2, document.body.offsetHeight - this.H));
+    this.canvas.style.transform = `translate3d(0,${top}px,0)`; this.T = top - y;
+  }
   wake() { if (!this.raf && this.n) { this.last = performance.now(); this.raf = requestAnimationFrame(t => this.frame(t)); } }
   stop() { cancelAnimationFrame(this.raf); this.watch.disconnect(); this.n = 0; }
   quit() { if (!this.n && this.dead) return; this.dead = true; this.stop(); this.canvas.remove(); document.documentElement.classList.remove('gl'); this.onLost(); }
@@ -255,7 +264,7 @@ window.World = class {
   // Gửi vị trí, hướng, màu của một cảnh vào shader
   bind(s, side, t, loc) {
     const { gl, U, W, H } = this, r = s.el.getBoundingClientRect(), S = this.scale(s, r.width, r.height);
-    const c = [r.left + r.width / 2 - W / 2, r.top + r.height / 2 - H / 2, 0];
+    const c = [r.left + r.width / 2 - W / 2, r.top + r.height / 2 - this.T - H / 2, 0];
     if (s.kind === 'hero') { this.C = c; gl.uniformMatrix3fv(U['R' + side], false, World.turn(this.hx, this.hy)); }
     else {
       const m = MOVE[s.kind], calm = s.kind === 'frame' ? 0 : 1;
@@ -270,14 +279,17 @@ window.World = class {
   frame(t) {
     this.raf = 0;
     if (!this.n) return;
-    const { gl, U, now, goal, list, H, W } = this, dt = Math.min(.4, Math.max(.001, (t - this.last) / 1000));
+    // Màn hình 120-144 Hz: vẽ cách khung cho đỡ nóng, lớp hình vẫn trôi cùng trang nên không thấy khựng
+    if (World.soft && t - this.tick < 12) { this.raf = requestAnimationFrame(t => this.frame(t)); return; }
+    this.tick = t; this.ride();
+    const { gl, U, now, goal, list, H, W } = this, V = this.VH, dt = Math.min(.4, Math.max(.001, (t - this.last) / 1000));
     const ease = s => 1 - Math.exp(-dt / s), s = t / 1000 % 3600, live = t - this.seen < 4000, mx = this.sx / W * 2, my = this.sy / H * 2;
     this.last = t;
     if (list.length < 2) return this.wake();
     // Cảnh đang ở đâu: cảnh kế tiếp đi từ mép dưới lên giữa màn hình thì biến hình xong
     let i = 1, k = 0;
     for (let j = 1; j < list.length; j++) {
-      const r = list[j].el.getBoundingClientRect(), v = Math.min(1, Math.max(0, (H * 1.2 - r.top - r.height / 2) / (H * .68)));
+      const r = list[j].el.getBoundingClientRect(), v = Math.min(1, Math.max(0, (V * 1.2 - r.top - r.height / 2) / (V * .68)));
       if (v > 0 || j === 1) { i = j; k = v; }
     }
     const A = list[i - 1], B = list[i], hero = A.kind === 'hero';
